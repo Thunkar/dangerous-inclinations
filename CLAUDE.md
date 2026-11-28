@@ -1482,7 +1482,8 @@ not an argument:
   21), kills 2.37 → 2.33, surveys taken 1.43 a game either way (192 were
   taken in round one, now none), Escort marks 1.95 → 1.77 and salvages
   0.77 → 0.70 a game, shields powered 44 → 39% of turns; the lancer read
-  36 → 45% on 124 games, the rest within 7. The fold alone (measured first,
+  36 → 45% on 124 games, the rest within 7, and 37% against a 39 bar at
+  400 games in `yarn balance` (noise). The fold alone (measured first,
   same day): the compressor + jump drive hauler dealt Deliver folded on its
   first turn in 24% of games and on 27 of its 100 turns back from Home,
   and went 42.7 → 41.3%. A rule for the table, not a lever.
