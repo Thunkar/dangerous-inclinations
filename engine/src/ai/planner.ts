@@ -785,6 +785,8 @@ function standingPower(
   shots: Shot[]
 ): { powered: EnergyTargets; poweredHeat: number } {
   const { status } = situation
+  // A quiet turn is coast, burn or rotate only: nothing is powered.
+  if (isQuietTurn(situation.view.turn, situation.me)) return { powered: new Map(), poweredHeat: 0 }
   // Spare energy goes to defence, but powered shields charge their cubes as
   // heat at the check, so they come out of the same budget as the volley, and
   // what is left of the track after that is all they may cost.
@@ -1035,6 +1037,11 @@ function turnTakings(
   landing: Position
 ): { before: Takings; after: Takings } {
   const { me, view } = situation
+  // A quiet turn is coast, burn or rotate only: nothing is taken.
+  if (isQuietTurn(view.turn, me)) {
+    const none: Takings = { marks: [], seizes: [], survey: false, salvage: null }
+    return { before: none, after: none }
+  }
   const prey = destroyTargetIds(me)
   const seizes = turnSeizures(view, me, start, landing)
   const markers = unplacedEscorts(me.missions).length

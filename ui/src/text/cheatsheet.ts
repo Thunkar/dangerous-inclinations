@@ -89,7 +89,7 @@ export const CHEATSHEET = {
     quiet: {
       numeral: 'R1',
       title: 'Round one is quiet',
-      text: '{quietTurn} So is your first turn back from Home.',
+      text: '{quietTurn}',
     },
   },
 
@@ -326,7 +326,7 @@ export const CHEATSHEET = {
       {
         when: 'The turn after',
         title: 'A quiet turn',
-        text: 'Move as usual, but you can’t fire, scan or seize. Nobody can touch you until it ends.',
+        text: 'You can only coast, burn or rotate. Nobody can touch you until it ends.',
       },
     ],
   },

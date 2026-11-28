@@ -66,13 +66,9 @@ export const REFUSALS = {
   foldNowhere: 'A fold cannot land where the ship already is',
   foldFuel: 'Not enough fuel for the fold: {mass} needed, {fuel} in the tank by then',
 
-  /** A turn that reaches nobody. */
-  openingNoFire: 'No weapon fires in the first round',
-  backNoFire: 'Back from Home: no weapon of yours fires this turn',
-  openingNoScan: 'Nobody scans in the first round',
-  backNoScan: 'Back from Home: you scan nobody this turn',
-  openingNoSeize: 'Nobody seizes in the first round',
-  backNoSeize: 'Back from Home: you seize nothing this turn',
+  /** A quiet turn: coast, burn or rotate only. */
+  quietOpening: 'You can only coast, burn or rotate on your first turn',
+  quietBack: 'You can only coast, burn or rotate on your first turn back after being destroyed',
 
   /** Who an action names. */
   noPlayer: 'No player {id} at the table',

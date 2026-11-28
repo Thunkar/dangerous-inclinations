@@ -10,6 +10,7 @@
  * agree.
  */
 import type { GameState, Player, Position } from '../models/game.ts'
+import { isQuietTurn } from '../models/game.ts'
 import type { EventDraft } from '../models/events.ts'
 import type { EscortMission, Mission } from '../models/missions.ts'
 import type { GameView } from './view.ts'
@@ -51,16 +52,19 @@ export function markedBy(player: { missions: readonly Mission[] }): Set<string> 
  * moored, and no ship that already carries an Escort marker (anyone's: a ship
  * takes one). The escort must not be moored: during its own actions that is
  * the berth it began the turn on and has not left (`isMooredMidTurn`, as for
- * firing). Empty when the hand holds no marker to place. Asked of the table
+ * firing). Empty when the hand holds no marker to place, and on the escort's
+ * quiet turn (coast, burn or rotate only). Asked of the table
  * off the state by the referee and off a view by everyone else.
  */
 export function escortableAt(
-  table: Pick<TurnTable, 'seats' | 'stations' | 'start'>,
+  table: Pick<TurnTable, 'turn' | 'seats' | 'stations' | 'start'>,
   escortId: string,
   missions: readonly Mission[],
   position: Position
 ): string[] {
   if (unplacedEscorts(missions).length === 0) return []
+  const escort = table.seats.find(s => s.id === escortId)
+  if (escort && isQuietTurn(table.turn, escort)) return []
   // A berth marks nobody.
   if (isMooredMidTurn(table.stations, table.start, position)) return []
   const taken = markedBy({ missions })

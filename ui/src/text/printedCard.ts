@@ -47,7 +47,7 @@ export const PRINTED_CARD = {
       fold: { title: 'Fold', line: 'Never onto a station.' },
     },
     quiet:
-      'Nobody fires, scans or seizes in round one, or on your first turn back after being destroyed.',
+      'You can only coast, burn or rotate on your first turn, and on your first turn back after being destroyed.',
   },
 
   // -------------------------------------------------------------------------

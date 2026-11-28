@@ -179,16 +179,12 @@ export const ACTIONS = {
   systems: {
     broken: 'Broken: it does nothing until repaired.',
     noMissiles: 'No missiles left: the magazine refills at a station.',
-    backNoFire: 'Back from Home: nothing of yours fires on this turn.',
-    openingNoFire: 'The first round reaches nobody: nothing fires.',
     mooredNoFire: 'Moored: a ship at a berth fires at nobody. Burn off the berth first.',
     empty: 'Nothing aboard fires, powers or scans.',
     quietBack:
-      'Back from Home: this turn is a first round of your own. Nobody touches you until it is over, and you fire at nobody and scan nobody.',
-    quietOpening: 'The first round reaches nobody: no weapon fires and nobody scans.',
+      'You can only coast, burn or rotate on your first turn back after being destroyed. Nobody can touch you until it ends.',
+    quietOpening: 'You can only coast, burn or rotate on your first turn.',
     groups: { weapons: 'Weapons', defence: 'Defence', sensor: 'Sensor' },
-    backNoScan: 'Back from Home: you scan nobody on this turn.',
-    openingNoScan: 'The first round reaches nobody: nobody scans.',
     caption: {
       broken: 'broken',
       missiles: '{damage} dmg each · {ammo} left',

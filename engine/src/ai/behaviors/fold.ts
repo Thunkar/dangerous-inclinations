@@ -20,6 +20,7 @@
  * next check (behaviors/exposure.ts).
  */
 import type { Position } from '../../models/game.ts'
+import { isQuietTurn } from '../../models/game.ts'
 import type { SubsystemId } from '../../models/subsystems.ts'
 import { SECTORS_PER_RING } from '../../models/rings.ts'
 import { getSubsystemConfig } from '../../models/subsystems.ts'
@@ -90,8 +91,12 @@ export function foldHeat(): number {
   return getSubsystemConfig('jump_drive').minEnergy + foldEngines()
 }
 
-/** The drive, when a fold is on this turn: aboard, unbroken, unused, and the fuel in the tank. */
+/**
+ * The drive, when a fold is on this turn: not a quiet turn (RULES §A Turn),
+ * aboard, unbroken, unused, and the fuel in the tank.
+ */
 function readyDrive(situation: TacticalSituation) {
+  if (isQuietTurn(situation.view.turn, situation.me)) return null
   const drive = jumpDriveOf(situation.ship)
   if (!drive || drive.isBroken || drive.usedThisTurn) return null
   return situation.status.reactionMass < foldFuel(situation.ship) ? null : drive

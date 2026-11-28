@@ -112,10 +112,10 @@ export function isOpeningRound(turn: number): boolean {
 }
 
 /**
- * Whether this seat's turn is a quiet one: it fires at nobody (missile
- * launches included) and it scans nobody. The opening round is quiet for
- * everyone (RULES §A Turn), and so is a ship's first turn back from Home,
- * which is a first round of its own (RULES §Destruction and Respawn).
+ * Whether this seat's turn is a quiet one: it can only coast, burn or rotate
+ * (the scoop rides on a coast). The opening round is quiet for everyone
+ * (RULES §A Turn), and so is a ship's first turn back from Home (RULES
+ * §Destruction and Respawn).
  */
 export function isQuietTurn(turn: number, me: { recovering: boolean }): boolean {
   return isOpeningRound(turn) || me.recovering

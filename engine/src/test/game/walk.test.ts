@@ -15,19 +15,28 @@ import {
   BETA,
   BH,
   LANDING,
+  LOADOUTS,
   alongside,
   burn,
   coast,
   deliverMission,
+  escortMark,
+  escortMission,
   fire,
+  fold,
   jump,
   makeTwoPlayerGame,
   piracyMission,
+  power,
   rotate,
+  salvage,
+  salvageMission,
+  scan,
   seize,
   survey,
   surveyMission,
   withMissions,
+  withPlayer,
   withShip,
 } from '../testUtils.ts'
 
@@ -47,6 +56,9 @@ const ahead = (): GameState => makeTwoPlayerGame({}, { ring: 3, sector: 2 })
 /** p1 at a lane mouth to Alpha. */
 const atLane = (facing: 'prograde' | 'retrograde'): GameState =>
   makeTwoPlayerGame({ ring: 5, sector: 17, facing })
+/** p1 with the jump drive on BH R3 S0, and a fold to Alpha's ring 3 it can make. */
+const folding = (): GameState => makeTwoPlayerGame({ loadout: LOADOUTS.jumpDrive })
+const toAlpha = fold(1, { wellId: ALPHA, ring: 3, sector: 10 })
 
 describe('walkTurn refuses what the referee refuses, at the action that owes it', () => {
   it.each<[string, () => GameState, Draft[], Array<[RefusalCode, number | null]>]>([
@@ -77,12 +89,6 @@ describe('walkTurn refuses what the referee refuses, at the action that owes it'
       [['outOfRange', 0]],
     ],
     [
-      'a railgun in the first round',
-      () => ({ ...ahead(), turn: FIRST_TURN }),
-      [fire(1, 'forward-0', 'p2')],
-      [['openingNoFire', 0]],
-    ],
-    [
       'a railgun after a rotation turns it away',
       ahead,
       [rotate(1, 'retrograde'), fire(2, 'forward-0', 'p2')],
@@ -102,6 +108,87 @@ describe('walkTurn refuses what the referee refuses, at the action that owes it'
     const { walk, refused } = judge(build(), drafts)
     expect(walk.refusals.map(r => [r.code, r.step])).toEqual(expected)
     expect(refused).toBe(expected.length > 0)
+  })
+})
+
+/** p1 with a Piracy and an Escort card in p2's sector, p2 carrying a crate. */
+const besideCarrier = (): GameState =>
+  withShip(
+    alongside([piracyMission(), escortMission()], [deliverMission(ALPHA, BETA, 'deliver-p2')]),
+    'p1',
+    LANDING
+  )
+const crateOfP2 = (state: GameState) =>
+  viewFor(state, 'p1').players.find(p => p.id === 'p2')!.hold[0].cargoId
+
+/** Every action but a move, each legal on an ordinary turn. */
+const QUIET_REFUSED: Array<[string, () => GameState, (s: GameState) => Draft[]]> = [
+  ['a shot', ahead, () => [fire(1, 'forward-0', 'p2')]],
+  [
+    'a scan',
+    () => makeTwoPlayerGame({ loadout: LOADOUTS.sensor }, { ring: 3, sector: 2 }),
+    () => [scan(1, 'p2')],
+  ],
+  ['powering a shield', ahead, () => [power(1, 'side-2')]],
+  ['a fold', folding, () => [toAlpha]],
+  ['a seizure', besideCarrier, s => [seize(1, 'p2', crateOfP2(s))]],
+  ['an Escort mark', besideCarrier, () => [escortMark(1, 'p2')]],
+  [
+    'a survey',
+    () => withMissions(makeTwoPlayerGame({ ring: 1 }), 'p1', [surveyMission()]),
+    () => [survey(1)],
+  ],
+  [
+    'a salvage',
+    () => ({
+      ...withMissions(makeTwoPlayerGame(), 'p1', [salvageMission()]),
+      wrecks: [{ id: 'w', wellId: BH, ring: 3, sector: 0 }],
+    }),
+    () => [salvage(1, 'w')],
+  ],
+]
+
+/** The opening round, and p1's turn back from Home. */
+const QUIET: Array<[string, (s: GameState) => GameState, RefusalCode]> = [
+  ['the first round', s => ({ ...s, turn: FIRST_TURN }), 'quietOpening'],
+  ['the turn back from Home', s => withPlayer(s, 'p1', { recovering: true }), 'quietBack'],
+]
+
+describe('a quiet turn is coast, burn or rotate only', () => {
+  it.each(QUIET_REFUSED)('%s is legal on an ordinary turn', (_label, build, drafts) => {
+    const state = build()
+    const { walk, refused } = judge(state, drafts(state))
+    expect(walk.refusals).toEqual([])
+    expect(refused).toBe(false)
+  })
+
+  it.each(
+    QUIET.flatMap(([when, quiet, code]) =>
+      QUIET_REFUSED.map(
+        ([what, build, drafts]) => [what, when, build, quiet, code, drafts] as const
+      )
+    )
+  )('%s is refused on %s', (_what, _when, build, quiet, code, drafts) => {
+    const state = quiet(build())
+    const { walk, refused } = judge(state, drafts(state))
+    expect(walk.refusals.map(r => [r.code, r.step])).toEqual([[code, 0]])
+    expect(refused).toBe(true)
+  })
+
+  it.each(
+    QUIET.flatMap(([when, quiet]) =>
+      (
+        [
+          ['a coast with the scoop', [coast(1, true)]],
+          ['a burn', [burn(1, 'soft')]],
+          ['a rotation and a burn', [rotate(1, 'retrograde'), burn(2, 'soft')]],
+        ] as const
+      ).map(([what, drafts]) => [what, when, quiet, drafts] as const)
+    )
+  )('%s is legal on %s', (_what, _when, quiet, drafts) => {
+    const { walk, refused } = judge(quiet(ahead()), [...drafts])
+    expect(walk.refusals).toEqual([])
+    expect(refused).toBe(false)
   })
 })
 

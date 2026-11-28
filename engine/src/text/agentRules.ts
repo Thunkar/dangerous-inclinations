@@ -30,7 +30,7 @@ export const AGENT_RULES = {
   pointBlank:
     '- POINT BLANK: a ship in YOUR OWN sector (same ring, same sector) is in range of every weapon you carry, whatever its arc.',
   firstRound:
-    '- THE FIRST ROUND REACHES NOBODY: no weapon fires, nobody scans and nobody seizes. Deploy on Black Hole ring {homeRings}, at least {deploymentGap} sectors from every placed ship; if no sector qualifies, the farthest one.',
+    '- YOU CAN ONLY COAST, BURN OR ROTATE ON YOUR FIRST TURN: nothing else is legal in the first round. Deploy on Black Hole ring {homeRings}, at least {deploymentGap} sectors from every placed ship; if no sector qualifies, the farthest one.',
   hitRoll:
     "- Hit roll d10: {miss} miss, {hits} hit, {crits} crit ({sensorCrits} for shots after your sensor array was powered or scanned this turn). A crit BREAKS THE NAMED SLOT whether or not the shot got through the shields, and the broken subsystem dumps its cubes into its owner's heat: a railgun that fired last turn still holds its {railgun} on your turn. Cubes on every slot are public even while the subsystem is face-down. Using a subsystem turns it face-up, so cubes on a FACE-DOWN slot were powered: {shieldMin} can only be a half shield, {shieldMax} a full shield, a rack or a sensor, and a silent face-down slot may be anything. (A subsystem that just absorbed has spent its cubes, so breaking it dumps little, but it is gone until they dock.)",
   repair:
@@ -42,7 +42,7 @@ export const AGENT_RULES = {
   intercept:
     '- Intercept: scan the target (your ring, ahead of you within {scanSectors} sectors, or your sector, and not moored: rotate, before or after your move, if they are behind you), then file at the station the card names.',
   destroyed:
-    '- Destroyed (at once, at that point in the turn: whatever comes after it in the sequence sees it): a wreck is left on your sector; you drop your cargo (a Deliver crate goes back to its pickup station, loot and data are lost), every Escort marker on you goes back to its owner, your own Escort markers come off the ships they are on and back to you, and your missiles in flight are removed. You lose one turn. On your next turn the ship is placed at Home, full hull and tank, and drifts with its ring. The turn after that is A FIRST ROUND OF YOUR OWN: power, rotation and a move are yours, but no weapon of yours fires, you scan nobody and you seize from nobody, and nobody can fire at, missile, scan, seize from or mark you until that turn is over.',
+    '- Destroyed (at once, at that point in the turn: whatever comes after it in the sequence sees it): a wreck is left on your sector; you drop your cargo (a Deliver crate goes back to its pickup station, loot and data are lost), every Escort marker on you goes back to its owner, your own Escort markers come off the ships they are on and back to you, and your missiles in flight are removed. You lose one turn. On your next turn the ship is placed at Home, full hull and tank, and orbits with its ring. The turn after that is your first turn back: YOU CAN ONLY COAST, BURN OR ROTATE ON IT, and nobody can fire at, missile, scan, seize from or mark you until it is over.',
   /** One burn in the burn line: rings, fuel and cubes on the engines. */
   burnCost: '{intensity} {rings}/{fuel}/{energy}',
 } as const

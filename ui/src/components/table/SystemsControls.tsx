@@ -55,10 +55,11 @@ export function SystemsControls() {
   const defence = slots.filter(s => subsystemGroup(s.type) === 'defence')
   const sensors = slots.filter(s => subsystemGroup(s.type) === 'sensor')
 
-  // A quiet turn reaches nobody: the opening round, and your own turn back
-  // from Home, which is a first round of your own.
+  // A quiet turn is coast, burn or rotate only: the opening round, and your
+  // own turn back from Home. Nothing here fires, scans or powers on it.
   const quiet = isQuietTurn(view.turn, plan.me)
   const back = quiet && !isOpeningRound(view.turn)
+  const quietBlock = quiet ? (back ? T.quietBack : T.quietOpening) : null
   /**
    * Every step of the turn happens at a berth: moored at the start and still
    * there at the end. A moored ship fires at nobody (RULES §Stations, Moored).
@@ -70,7 +71,7 @@ export function SystemsControls() {
   const fireBlock = (sub: Subsystem): string | null => {
     if (sub.isBroken) return T.broken
     if (sub.type === 'missiles' && (sub.ammo ?? 0) <= 0) return T.noMissiles
-    if (quiet) return back ? T.backNoFire : T.openingNoFire
+    if (quietBlock) return quietBlock
     if (atBerth) return T.mooredNoFire
     return null
   }
@@ -88,9 +89,9 @@ export function SystemsControls() {
       data-testid="systems"
       sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 0 }}
     >
-      {quiet && (
+      {quietBlock && (
         <Typography variant="caption" sx={{ color: TABLE.inkSoft, lineHeight: 1.35 }}>
-          {back ? T.quietBack : T.quietOpening}
+          {quietBlock}
         </Typography>
       )}
 
@@ -112,7 +113,7 @@ export function SystemsControls() {
               sub={sub}
               caption={defenceCaption(sub, plan.powers[sub.id] ?? 0)}
             >
-              <PowerControl sub={sub} disabled={disabled} />
+              <PowerControl sub={sub} disabled={disabled} quiet={quietBlock} />
               {getSubsystemConfig(sub.type).weaponStats && (
                 <FireButton sub={sub} disabled={disabled} blocked={fireBlock(sub)} />
               )}
@@ -125,13 +126,11 @@ export function SystemsControls() {
         <Group label={T.groups.sensor}>
           {sensors.map(sub => (
             <SystemRow key={sub.id} sub={sub} caption={sensorCaption(sub)}>
-              <PowerControl sub={sub} disabled={disabled} />
+              <PowerControl sub={sub} disabled={disabled} quiet={quietBlock} />
               <ScanButton
                 sub={sub}
                 disabled={disabled}
-                blocked={
-                  sub.isBroken ? T.broken : quiet ? (back ? T.backNoScan : T.openingNoScan) : null
-                }
+                blocked={sub.isBroken ? T.broken : quietBlock}
               />
             </SystemRow>
           ))}
@@ -350,7 +349,16 @@ function FireButton({
  * legal setting as a segment, off first. A subsystem a step fires or scans
  * with shows that instead, because the step already leaves it powered.
  */
-function PowerControl({ sub, disabled }: { sub: Subsystem; disabled: boolean }) {
+function PowerControl({
+  sub,
+  disabled,
+  quiet,
+}: {
+  sub: Subsystem
+  disabled: boolean
+  /** Why nothing is powered this turn: a quiet turn is coast, burn or rotate only. */
+  quiet: string | null
+}) {
   const plan = usePlan()
   const config = getSubsystemConfig(sub.type)
   const usedBy = plan.usedBy(sub.id)
@@ -385,9 +393,11 @@ function PowerControl({ sub, disabled }: { sub: Subsystem; disabled: boolean }) 
   const tip = (n: number) =>
     sub.isBroken
       ? T.power.brokenTip
-      : n === 0
-        ? T.power.offTip
-        : fill(T.power.onTip, { energy: n, effect: poweredEffect(sub.type) })
+      : quiet && n > 0
+        ? quiet
+        : n === 0
+          ? T.power.offTip
+          : fill(T.power.onTip, { energy: n, effect: poweredEffect(sub.type) })
 
   return (
     <Box
@@ -403,7 +413,7 @@ function PowerControl({ sub, disabled }: { sub: Subsystem; disabled: boolean }) 
             value={n}
             size="small"
             selected={current === n}
-            disabled={disabled || sub.isBroken}
+            disabled={disabled || sub.isBroken || (quiet !== null && n > 0)}
             onClick={() => plan.setEnergyTo(sub.id, n)}
             sx={{
               height: CONTROL_HEIGHT,

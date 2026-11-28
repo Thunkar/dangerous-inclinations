@@ -176,7 +176,7 @@ export const EXPLAINER = {
         {
           when: 'The turn after',
           title: 'A quiet turn',
-          text: 'Move, but no firing. Nobody can touch you.',
+          text: 'Coast, burn or rotate only. Nobody can touch you.',
         },
       ],
     },

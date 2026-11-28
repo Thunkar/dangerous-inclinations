@@ -34,7 +34,10 @@ import {
   DEFAULT_DISSIPATION_CAPACITY,
   MAX_HEAT,
   MAX_REACTION_MASS,
+  isOpeningRound,
+  isQuietTurn,
 } from '../models/game.ts'
+import { refusal, refusalText } from '../game/refusals.ts'
 import type { RingConfig } from '../models/game.ts'
 import {
   BLACKHOLE_RINGS,
@@ -301,7 +304,7 @@ export function describeViewForAgent(
   out.push(
     `YOUR SHIP: ${pos(ship)}, facing ${ship.facing}. Hull ${ship.hitPoints}/${ship.maxHitPoints}. Heat ${ship.heat.currentHeat}/${MAX_HEAT} carried, dissipates ${getDissipationCapacity(ship.subsystems)}. Fuel ${ship.reactionMass}/${MAX_REACTION_MASS}.${
       me.recovering
-        ? ' UNTOUCHABLE: you came back at Home last turn, and this turn is a first round of your own. Nobody touches you until it is over, and you fire at nobody and scan nobody on it.'
+        ? ' UNTOUCHABLE: you came back at Home last turn. You can only coast, burn or rotate on this turn, your first turn back after being destroyed. Nobody can touch you until it is over.'
         : ''
     }`
   )
@@ -340,7 +343,7 @@ export function describeViewForAgent(
     out.push(
       `  - ${p.name} (${p.id}): ${s.isDestroyed ? 'DESTROYED (respawning)' : `${pos(s)} facing ${s.facing}`}, hull ${s.hitPoints}/${s.maxHitPoints}, heat ${s.heat}, ${p.points} pts, fuel ${s.fuel}, hold [${p.hold.map(i => `${i.cargoId} ${i.kind}`).join(', ') || 'empty'}], sold at [${p.soldAt.map(id => getWellName(id as never)).join(', ') || '-'}]. Subsystems: ${subsystemLine(p)}. Completed: ${
         p.completedMissions.map(m => describeMission(m, name)).join('; ') || 'none'
-      }.${p.escortedBy.length ? ` Escort markers on them: ${p.escortedBy.map(name).join(', ')}.` : ''}${p.recovering ? ' UNTOUCHABLE until their next turn is over: no shot, missile, scan, seizure or Escort marker reaches them, and they fire at, scan and seize from nobody on it.' : ''}${!s.isDestroyed && isMooredAt(view.stations, s) ? ' MOORED: no shot or missile reaches them, and they fire at nobody while they hold the berth.' : ''}`
+      }.${p.escortedBy.length ? ` Escort markers on them: ${p.escortedBy.map(name).join(', ')}.` : ''}${p.recovering ? ' UNTOUCHABLE until their next turn is over: no shot, missile, scan, seizure or Escort marker reaches them. They can only coast, burn or rotate on it.' : ''}${!s.isDestroyed && isMooredAt(view.stations, s) ? ' MOORED: no shot or missile reaches them, and they fire at nobody while they hold the berth.' : ''}`
     )
   }
   out.push(
@@ -365,6 +368,10 @@ export function describeViewForAgent(
   if (view.phase === 'active' && active?.isMe) {
     const o = seatOptions(view)
     out.push('', 'LEGAL THIS TURN:')
+    if (isQuietTurn(view.turn, me))
+      out.push(
+        `  QUIET TURN: ${refusalText(refusal(isOpeningRound(view.turn) ? 'quietOpening' : 'quietBack'))}. Nothing else is legal.`
+      )
     out.push(
       o.moored
         ? `  Moored at a station: a coast holds this berth (no drift) and the station carries you at the end of the round; burn to cast off. You docked on arrival: holding the berth repairs nothing more${o.scoopGain ? `, though the scoop, for ${cubes('scoop')} cubes now, would gain ${o.scoopGain} fuel when the station moves` : ''}.`

@@ -161,7 +161,7 @@ export function turnRefusals(
 export function refusalsFor(table: TurnTable, actor: Player, action: PlayerAction): Refusal[] {
   switch (action.type) {
     case 'power':
-      return powerRefusals(actor, action)
+      return powerRefusals(table, actor, action)
     case 'rotate':
       return rotateRefusals(actor, action)
     case 'coast':
@@ -181,7 +181,7 @@ export function refusalsFor(table: TurnTable, actor: Player, action: PlayerActio
     case 'escort_mark':
       return markRefusals(table, actor, action)
     case 'survey':
-      return surveyRefusals(actor, action)
+      return surveyRefusals(table, actor, action)
     case 'salvage':
       return salvageRefusals(table, actor, action)
     case 'repair':
@@ -194,15 +194,16 @@ export function refusalsFor(table: TurnTable, actor: Player, action: PlayerActio
 /**
  * Powering one of the tiles that work on other players' turns (RULES §Energy
  * and Heat). `amount` is what the tile holds once powered; absent is its
- * minimum. Allowed on a quiet turn: a wall or a rack answers other players,
- * and nobody is reached by it.
+ * minimum. Refused on a quiet turn, which is coast, burn or rotate only.
  *
  * Each tile does one thing a turn, so a tile already used or powered this turn
  * is refused, and the other way round a rack powered this turn cannot fire and
  * a sensor powered this turn cannot scan (both are `usedThisTurn`). Firing the
  * rack or scanning with the sensor leaves it up anyway.
  */
-function powerRefusals(actor: Player, action: PowerAction): Refusal[] {
+function powerRefusals(table: TurnTable, actor: Player, action: PowerAction): Refusal[] {
+  const quiet = quietRefusal(table, actor)
+  if (quiet) return [quiet]
   const sub = findSubsystem(actor.ship, action.data.subsystemId)
   if (!sub) return [refusal('noSubsystem', { id: action.data.subsystemId })]
   if (!isPowerableType(sub.type)) return [subsystemRefusal('notPowerable', sub)]
@@ -304,11 +305,13 @@ function jumpRefusals(actor: Player, action: WellTransferAction): Refusal[] {
 }
 
 /**
- * A fold (RULES §Movement, Fold): a working jump drive aboard, a sector that is
- * on the board, not a station's and in reach (never planet to planet), and the
- * fold's fuel in the tank.
+ * A fold (RULES §Movement, Fold): not on a quiet turn, a working jump drive
+ * aboard, a sector that is on the board, not a station's and in reach (never
+ * planet to planet), and the fold's fuel in the tank.
  */
 function foldRefusals(table: TurnTable, actor: Player, action: FoldAction): Refusal[] {
+  const quiet = quietRefusal(table, actor)
+  if (quiet) return [quiet]
   const ship = actor.ship
   const drive = jumpDriveOf(ship)
   if (!drive) return [refusal('noDrive')]
@@ -326,26 +329,14 @@ function foldRefusals(table: TurnTable, actor: Player, action: FoldAction): Refu
 }
 
 /**
- * The refusal a quiet turn owes the player, or null. Two turns are quiet: the
- * opening round, and a ship's first turn back from Home. The reasons read
- * differently because a player who cannot fire deserves to know which one it
- * is (RULES §A Turn, §Destruction and Respawn).
+ * The refusal a quiet turn owes every action but a coast, a burn and a
+ * rotation, or null. Two turns are quiet: the opening round, and a ship's
+ * first turn back from Home. The reasons read differently so the player knows
+ * which one it is (RULES §A Turn, §Destruction and Respawn).
  */
-function quietRefusal(
-  table: TurnTable,
-  actor: Player,
-  what: 'fire' | 'scan' | 'seize'
-): Refusal | null {
+function quietRefusal(table: TurnTable, actor: Player): Refusal | null {
   if (!isQuietTurn(table.turn, actor)) return null
-  const opening = isOpeningRound(table.turn)
-  switch (what) {
-    case 'fire':
-      return refusal(opening ? 'openingNoFire' : 'backNoFire')
-    case 'scan':
-      return refusal(opening ? 'openingNoScan' : 'backNoScan')
-    case 'seize':
-      return refusal(opening ? 'openingNoSeize' : 'backNoSeize')
-  }
+  return refusal(isOpeningRound(table.turn) ? 'quietOpening' : 'quietBack')
 }
 
 /**
@@ -369,7 +360,7 @@ function rivalAt(
 
 function fireRefusals(table: TurnTable, actor: Player, action: FireWeaponAction): Refusal[] {
   const ship = actor.ship
-  const quiet = quietRefusal(table, actor, 'fire')
+  const quiet = quietRefusal(table, actor)
   if (quiet) return [quiet]
   // A moored ship neither fires nor is fired at (RULES §Stations, Moored). A
   // ship is moored from the moment it docks at the end of the turn it arrives
@@ -428,7 +419,7 @@ function fireRefusals(table: TurnTable, actor: Player, action: FireWeaponAction)
 
 function scanRefusals(table: TurnTable, actor: Player, action: ScanAction): Refusal[] {
   const ship = actor.ship
-  const quiet = quietRefusal(table, actor, 'scan')
+  const quiet = quietRefusal(table, actor)
   if (quiet) return [quiet]
   const sensor = ship.subsystems.find(s => s.type === 'sensor_array')
   if (!sensor) return [refusal('noSensor')]
@@ -480,11 +471,12 @@ function saleRefusals(action: DockSaleAction): Refusal[] {
  * marker is in hand, the carrier is a rival on the escort's ring there with
  * cargo aboard and no marker on it, it is not just back from Home, and
  * neither ship is moored (the escort by the berth it began the turn on, as
- * for firing). Allowed on a quiet turn: a marker is neither a shot, a scan
- * nor a seizure. A carrier destroyed earlier in the turn is skipped before
- * this is asked (actionProcessors.ts).
+ * for firing), and not on a quiet turn. A carrier destroyed earlier in the
+ * turn is skipped before this is asked (actionProcessors.ts).
  */
 function markRefusals(table: TurnTable, actor: Player, action: EscortMarkAction): Refusal[] {
+  const quiet = quietRefusal(table, actor)
+  if (quiet) return [quiet]
   const { refused, seat: carrier } = rivalAt(table, actor, action.data.carrierId)
   if (refused.some(r => r.code === 'noPlayer' || r.code === 'selfTarget')) return refused
   if (unplacedEscorts(actor.missions).length === 0) return [refusal('markNone')]
@@ -506,11 +498,13 @@ function markRefusals(table: TurnTable, actor: Player, action: EscortMarkAction)
 
 /**
  * A dive at its point in the sequence (RULES §Missions, Survey): the ship is
- * on Black Hole Ring 1 there and an undone Survey has no data aboard. Allowed
- * on a quiet turn: it touches nobody. One dive a turn is checked over the
- * whole turn (`turnRefusals`).
+ * on Black Hole Ring 1 there, an undone Survey has no data aboard, and the
+ * turn is not quiet. One dive a turn is checked over the whole turn
+ * (`turnRefusals`).
  */
-function surveyRefusals(actor: Player, _action: SurveyAction): Refusal[] {
+function surveyRefusals(table: TurnTable, actor: Player, _action: SurveyAction): Refusal[] {
+  const quiet = quietRefusal(table, actor)
+  if (quiet) return [quiet]
   if (!surveyToTake(actor)) return [refusal('surveyNoCard')]
   if (!onSurveyRing(positionOf(actor.ship))) return [refusal('surveyRing', { ring: SURVEY_RING })]
   return []
@@ -522,10 +516,12 @@ function surveyRefusals(actor: Player, _action: SurveyAction): Refusal[] {
  * ship's sector there, moored or not. One that names none takes the first
  * wreck there, and finding none is skipped rather than refused
  * (actionProcessors.ts): whether the shot before it killed is the dice's.
- * Allowed on a quiet turn: a wreck is nobody. One wreck a turn is checked
- * over the whole turn (`turnRefusals`).
+ * Refused on a quiet turn. One wreck a turn is checked over the whole turn
+ * (`turnRefusals`).
  */
 function salvageRefusals(table: TurnTable, actor: Player, action: SalvageAction): Refusal[] {
+  const quiet = quietRefusal(table, actor)
+  if (quiet) return [quiet]
   const wreckId = action.data?.wreckId
   if (wreckId !== undefined && typeof wreckId !== 'string')
     return [refusal('wreckGone', { wreck: String(wreckId) })]
@@ -542,15 +538,14 @@ function salvageRefusals(table: TurnTable, actor: Player, action: SalvageAction)
  * is aboard a rival in the pirate's sector there, neither ship is moored (the
  * pirate by the berth it began the turn on, as for firing), the rival is not
  * just back from Home, and a Piracy card is free to take it. Refused on a
- * quiet turn, as a shot and a scan are: the opening round and a ship's first
- * turn back from Home reach nobody. A ship destroyed earlier in the turn is
+ * quiet turn. A ship destroyed earlier in the turn is
  * skipped before this is asked (actionProcessors.ts).
  */
 function seizeRefusals(table: TurnTable, actor: Player, action: SeizeAction): Refusal[] {
   const { refused, seat: victim } = rivalAt(table, actor, action.data.victimId)
   if (refused.some(r => r.code === 'noPlayer' || r.code === 'selfTarget')) return refused
   const item = action.data.cargoId
-  const quiet = quietRefusal(table, actor, 'seize')
+  const quiet = quietRefusal(table, actor)
   if (quiet) return [quiet]
   if (freePiracyCards(actor.missions, actor.cargo).length === 0) return [refusal('seizeNoCard')]
   if (!victim) return refused

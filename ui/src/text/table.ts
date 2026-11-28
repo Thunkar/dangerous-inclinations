@@ -95,7 +95,7 @@ export const TABLE_TEXT = {
     destroyedTip: 'Off the board. You return to Home on your next turn.',
     untouchable: 'UNTOUCHABLE',
     untouchableTip:
-      'Back from Home: this turn is a first round of your own. Nobody touches you until it is over, and you fire at nobody and scan nobody.',
+      'You can only coast, burn or rotate on your first turn back after being destroyed. Nobody can touch you until it ends.',
     cargoTip: 'Cargo aboard',
     hull: 'Hull',
     heat: 'Heat',

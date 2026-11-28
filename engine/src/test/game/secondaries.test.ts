@@ -236,10 +236,10 @@ describe('survey: an action in the sequence', () => {
   it.each<[string, (s: GameState) => GameState]>([
     ['the opening round', s => ({ ...s, turn: FIRST_TURN })],
     ["the ship's first turn back from Home", s => withPlayer(s, 'p1', { recovering: true })],
-  ])('a quiet turn allows the dive: it touches nobody (%s)', (_label, quiet) => {
+  ])('a quiet turn refuses the dive: it is coast, burn or rotate only (%s)', (_label, quiet) => {
     const result = executeTurnAs(quiet(surveying()), coast(1), survey(2))
-    expect(result.errors).toBeUndefined()
-    expect(eventsOf(result.events, 'data_acquired')).toHaveLength(1)
+    expectRefusedUnless(result, executeTurnAs(surveying(), coast(1), survey(2)))
+    expect(eventsOf(result.events, 'data_acquired')).toHaveLength(0)
   })
 
   it('a ship that dives and then burns up at its check loses the data', () => {
@@ -272,6 +272,17 @@ describe('tanker: the pump', () => {
 })
 
 describe('salvage: wrecks', () => {
+  it.each<[string, (s: GameState) => GameState]>([
+    ['the opening round', s => ({ ...s, turn: FIRST_TURN })],
+    ["the ship's first turn back from Home", s => withPlayer(s, 'p1', { recovering: true })],
+  ])('a quiet turn refuses a salvage: it is coast, burn or rotate only (%s)', (_label, quiet) => {
+    const onWreck = () =>
+      withMissions({ ...table(), wrecks: [wreckAt('w', LANDING)] }, 'p1', [salvageMission()])
+    const result = executeTurnAs(quiet(onWreck()), coast(1), salvage(2, 'w'))
+    expectRefusedUnless(result, executeTurnAs(onWreck(), coast(1), salvage(2, 'w')))
+    expect(eventsOf(result.events, 'wreck_salvaged')).toHaveLength(0)
+  })
+
   it.each([
     [
       'a weapon',
@@ -482,14 +493,6 @@ describe('salvage: wrecks', () => {
           cargo: cratesAboard(getPlayer(state, 'p1').cargo),
         })
       },
-      () => [coast(1), salvage(2, 'w')],
-    ],
-    [
-      'on a quiet turn (the opening round): a wreck is nobody',
-      () => ({
-        ...withMissions({ ...table(), wrecks: [wreckAt('w', LANDING)] }, 'p1', [salvageMission()]),
-        turn: FIRST_TURN,
-      }),
       () => [coast(1), salvage(2, 'w')],
     ],
   ])('takes the black box %s', (_label, build, actions) => {
@@ -861,10 +864,11 @@ describe('escort: markers', () => {
   it.each<[string, (s: GameState) => GameState]>([
     ['the opening round', s => ({ ...s, turn: FIRST_TURN })],
     ["the escort's first turn back from Home", s => withPlayer(s, 'p1', { recovering: true })],
-  ])('a quiet turn allows a marker: it is no shot, scan or seizure (%s)', (_label, quiet) => {
-    const state = quiet(meeting([escortMission()], [deliverMission(ALPHA, GAMMA)]))
-    const result = executeTurnAs(state, coast(1), escortMark(2, 'p2'))
-    expect(eventsOf(result.events, 'escort_marked')).toHaveLength(1)
+  ])('a quiet turn refuses a marker: it is coast, burn or rotate only (%s)', (_label, quiet) => {
+    const meet = () => meeting([escortMission()], [deliverMission(ALPHA, GAMMA)])
+    const result = executeTurnAs(quiet(meet()), coast(1), escortMark(2, 'p2'))
+    expectRefusedUnless(result, executeTurnAs(meet(), coast(1), escortMark(2, 'p2')))
+    expect(eventsOf(result.events, 'escort_marked')).toHaveLength(0)
   })
 
   it('a carrier destroyed earlier in the turn is skipped, like a shot at it', () => {

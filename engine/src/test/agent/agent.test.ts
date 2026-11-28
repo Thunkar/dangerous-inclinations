@@ -3,6 +3,7 @@ import { PLANET_OUTER_RING, STATION_RING } from '../../models/gravityWells.ts'
 import { executeTurn } from '../../game/turns.ts'
 import { viewFor } from '../../game/view.ts'
 import type { Facing, GameState, Position } from '../../models/game.ts'
+import { FIRST_TURN } from '../../models/game.ts'
 import {
   buildTurn,
   describeViewForAgent,
@@ -16,6 +17,8 @@ import {
   BH,
   checkEach,
   deliverMission,
+  executeTurnAs,
+  fold,
   escortMission,
   getPlayer,
   makeTwoPlayerGame,
@@ -411,6 +414,67 @@ describe('agent seat tooling', () => {
     expect(jump?.destinationWellId).toBe(ALPHA)
     // Sector 17 is the second sector of the 16-19 arc: one back, two forward.
     expect(jump?.adjustment).toEqual({ min: -1, max: 2 })
+  })
+
+  /** Each option the seat is offered on an ordinary turn, read off `seatOptions`. */
+  const offered: Array<[string, () => GameState, (o: ReturnType<typeof seatOptions>) => boolean]> =
+    [
+      ['power', () => makeTwoPlayerGame(), o => o.power.length > 0],
+      [
+        'a survey',
+        () => withMissions(makeTwoPlayerGame({ ring: 1 }), 'p1', [surveyMission()]),
+        o => o.survey?.now === true,
+      ],
+      [
+        'a salvage',
+        () => ({
+          ...withMissions(makeTwoPlayerGame(), 'p1', [salvageMission()]),
+          wrecks: [{ id: 'w', wellId: BH, ring: 3, sector: 0 }],
+        }),
+        o => (o.salvage?.wrecksNow.length ?? 0) > 0,
+      ],
+      [
+        'an Escort mark',
+        () => {
+          let s = makeTwoPlayerGame({}, { sector: 4 })
+          s = withMissions(s, 'p1', [escortMission()])
+          s = withMissions(s, 'p2', [deliverMission(ALPHA, BETA, 'deliver-p2')])
+          return withPlayer(s, 'p2', { cargo: cratesAboard(getPlayer(s, 'p2').cargo) })
+        },
+        o => (o.escort?.carriersNow.length ?? 0) > 0,
+      ],
+    ]
+  it.each(
+    (
+      [
+        ['an ordinary turn', (s: GameState) => s, true],
+        ['the first round', (s: GameState) => ({ ...s, turn: FIRST_TURN }), false],
+        [
+          'the turn back from Home',
+          (s: GameState) => withPlayer(s, 'p1', { recovering: true }),
+          false,
+        ],
+      ] as const
+    ).flatMap(([when, alter, expected]) =>
+      offered.map(([what, build, has]) => [what, when, build, alter, has, expected] as const)
+    )
+  )(
+    'offers %s on %s only when the turn is not quiet',
+    (_what, _when, build, alter, has, expected) => {
+      expect(has(seatOptions(viewFor(alter(build()), 'p1')))).toBe(expected)
+    }
+  )
+
+  it.each<[string, (s: GameState) => GameState, boolean]>([
+    ['after the first round', s => s, true],
+    ['in the first round', s => ({ ...s, turn: FIRST_TURN }), false],
+    ['on the turn back from Home', s => withPlayer(s, 'p1', { recovering: true }), false],
+  ])('offers a fold %s exactly when the referee takes one', (_label, alter, ready) => {
+    const state = alter(makeTwoPlayerGame({ loadout: LOADOUTS.jumpDrive }))
+    const accepted =
+      executeTurnAs(state, fold(1, { wellId: ALPHA, ring: 3, sector: 10 })).errors === undefined
+    expect(accepted).toBe(ready)
+    expect(seatOptions(viewFor(state, 'p1')).fold?.ready).toBe(ready)
   })
 
   it('builds the phased jump asked for, in the arc or out of it', () => {

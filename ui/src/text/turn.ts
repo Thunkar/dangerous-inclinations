@@ -13,7 +13,7 @@ export const TURN = {
     respawn: {
       title: 'Respawn',
       blurb:
-        'Destroyed? This turn you come back at Home: full hull and fuel, repaired and reloaded, orbiting with your ring. Nobody can touch you until your next turn ends, and on that turn you can’t fire at, scan or seize from anyone.',
+        'Destroyed? This turn you come back at Home: full hull and fuel, repaired and reloaded, orbiting with your ring. Nobody can touch you until your next turn ends. On that turn you can only coast, burn or rotate.',
     },
     clear: {
       title: 'Clear',
@@ -52,5 +52,6 @@ export const TURN = {
   },
 
   /** The one rule of the opening round, and of a ship's first turn back from Home. */
-  quiet: 'In the first round you can only move: no weapon fires, nobody scans and nobody seizes.',
+  quiet:
+    'You can only coast, burn or rotate on your first turn, and on your first turn back after being destroyed.',
 } as const

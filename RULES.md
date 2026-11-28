@@ -73,7 +73,7 @@ Each planet has a station on **Ring 2**. Stations drift like ships, at Ring 2's 
 
 ## A Turn
 
-If your ship was destroyed, your whole turn is: place it on your Home sector (nearest empty sector if occupied), full hull, full fuel, heat 0, every broken subsystem repaired and your missiles reloaded, no energy on any subsystem, and drift with the ring like any ship that coasts. Face-up subsystems stay face-up. Play passes. **Until your next turn is over nobody can touch you**: no weapon fires at you, no missile attacks you, nobody scans you, nobody seizes from you and nobody marks you. That next turn is **a first round of your own**: you power, rotate and move as usual, but no weapon of yours fires, you scan nobody and you seize from nobody. From the turn after it you are live again, and so is everyone's aim at you.
+If your ship was destroyed, your whole turn is: place it on your Home sector (nearest empty sector if occupied), full hull, full fuel, heat 0, every broken subsystem repaired and your missiles reloaded, no energy on any subsystem, and orbit with your ring like any ship that coasts. Face-up subsystems stay face-up. Play passes. **Until your next turn is over nobody can touch you**: no weapon fires at you, no missile attacks you, nobody scans you, nobody seizes from you and nobody marks you. That next turn is your **first turn back after being destroyed**: you can only coast, burn or rotate on it. From the turn after it you are live again, and so is everyone's aim at you.
 
 Otherwise:
 
@@ -97,7 +97,7 @@ Once a round, after the last player's turn:
 
 7. **Stations.** Move every station 4 sectors, carrying any ship moored to it, and move every wreck by its ring's drift. A moored ship with energy on its scoop gains fuel equal to the station ring's velocity, unless it docked this round.
 
-**The first round reaches nobody: no weapon fires, nobody scans and nobody seizes.** Everyone deploys around the same hole, in a sector picked while the board was still empty, so the opening round is for getting off the line rather than for shooting (or reading the loadout of, or robbing) whoever you were placed next to. Everything else is allowed. From the second round on, all three are live. Coming back from Home is deploying again, so a returning ship's first turn is quiet the same way (see Destruction and Respawn).
+**You can only coast, burn or rotate on your first turn.** Everyone deploys around the same hole, in a sector picked while the board was still empty, so the first round is for getting off the line, not for fighting whoever you were placed next to. A jump is out of reach anyway: lanes leave from ring 5, and every ship starts on ring 2, 3 or 4. Coming back from Home is deploying again, so the same holds on your first turn back after being destroyed (see Destruction and Respawn).
 
 ---
 
@@ -291,7 +291,7 @@ When your hull reaches 0 this happens at that moment, not at the end of the turn
 
 - remove your ship and put a **wreck** token on its sector (wrecks stay until a Salvage takes one, and drift with the stations once a round by their ring's speed); drop your cargo: Deliver crates go back to their pickup station (you must load them again), loot and data are lost; any Escort marker on your ship, and every Escort marker of yours, comes back to its owner;
 - your missiles in flight are removed;
-- on your next turn you respawn at Home, repaired and reloaded, and drift, and the turn after that is a first round of your own: untouchable until it is over, and on it no weapon of yours fires and you scan nobody (see A Turn). One turn gone.
+- on your next turn you respawn at Home, repaired and reloaded, and orbit with your ring. The turn after that is your first turn back: nobody can touch you until it is over, and you can only coast, burn or rotate on it (see A Turn). One turn gone.
 
 Being destroyed never removes you from the game, but it costs you cargo, tempo and position, and hands two points to anyone holding your Destroy card. Nobody collects it twice over: a ship coming back cannot be shot at the sector everyone knows it returns to, and it does not get to fire first for the privilege.
 
@@ -318,8 +318,8 @@ Being destroyed never removes you from the game, but it costs you cargo, tempo a
 | Critical         | a hit that also names any slot, after the roll; breaks it through shields, and dumps its energy as heat (a subsystem holds its energy until its owner's next turn)                                                                                            |
 | Repair           | a station, on arrival, fixes everything; or one subsystem a turn at 0 heat                                                                                                                                                    |
 | Scan             | same ring, 1–3 sectors ahead in your facing direction or in your sector; sensor aboard and unbroken                                                                                                                           |
-| First round      | no weapon fires, nobody scans, nobody seizes                                                                                                                                                                                  |
-| Respawn          | your missiles in flight are removed. Next turn: back at Home, full hull and tank, repaired and reloaded, drifting. The turn after is a first round of your own: untouchable until it ends, you fire at, scan and seize from nobody |
+| First round      | you can only coast, burn or rotate on your first turn                                                                                                                                                                         |
+| Respawn          | your missiles in flight are removed. Next turn: back at Home, full hull and tank, repaired and reloaded, orbiting. The turn after is your first turn back: untouchable until it ends, and you can only coast, burn or rotate |
 | Point blank      | a ship in your own sector is in range of every weapon                                                                                                                                                                         |
 | Docking          | end your turn on any of the station's three sectors, on arrival only, after the heat check: full hull, repair all, reload missiles, and one thing: load your crates or sell one item; you ride from that sector until you burn away |
 | Sales            | each station buys one item from you (a crate, data, loot or Tanker fuel), once per game; its sale chip by your loadout shows it                                                                                               |
@@ -337,7 +337,7 @@ Being destroyed never removes you from the game, but it costs you cargo, tempo a
 
 ### Turn cheat sheet
 
-1. Destroyed? Respawn at Home, repaired and reloaded, and drift. Turn over. Your next turn is a first round of your own: untouchable until it ends, no weapon of yours fires, and you scan and seize from nobody.
+1. Destroyed? Respawn at Home, repaired and reloaded, and orbit. Turn over. On your first turn back you are untouchable until it ends, and you can only coast, burn or rotate.
 2. Clear your loadout: every energy cube back to the supply.
 3. Actions in your order: power (shields, racks, sensors) · rotate · move (coast / burn / jump / fold) · fire · scan · seize · survey · salvage · mark. Each subsystem does one thing.
 4. Your missiles from earlier turns fly and ride, in either order. A new missile flew when you launched it.

@@ -9,7 +9,6 @@ import { getSubsystemConfig, isPowered } from '../../models/subsystems.ts'
 import {
   LOADOUTS,
   power,
-  ALPHA,
   BETA,
   BH,
   burn,
@@ -25,7 +24,6 @@ import {
   getShip,
   getSub,
   interceptMission,
-  jump,
   lootCargo,
   makeGameState,
   makePlayer,
@@ -229,6 +227,7 @@ describe('respawn: the turn back is a first round of its own', () => {
       ['a shot', 'weapon_fired', () => fire(1, 'side-0', 'p1')],
       ['a salvo', 'missile_launched', () => fire(1, 'side-1', 'p1', 'engines', undefined, 2)],
       ['a scan', 'scanned', () => scan(1, 'p1', 'side-0')],
+      ['powering a tile', 'subsystem_powered', () => power(1, 'side-2', 2)],
     ] as const
 
   it.each(reaching())('refuses %s on the turn back from Home', (_what, event, action) => {
@@ -254,10 +253,8 @@ describe('respawn: the turn back is a first round of its own', () => {
   })
 
   it.each([
-    ['powers a tile', 'subsystem_powered', returning, [power(1, 'side-2', 2)]],
     ['rotates', 'rotated', returning, [rotate(1, 'retrograde')]],
     ['burns', 'burned', returning, [burn(1, 'soft')]],
-    ['jumps', 'jumped', () => returning({ ring: 5, sector: 17 }), [jump(1, ALPHA)]],
     [
       'scoops',
       'fuel_scooped',

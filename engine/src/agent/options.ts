@@ -26,6 +26,7 @@ import { freePiracyCards, seizableItems, type SeizableItem } from '../game/pirac
 import { onSurveyRing, surveyToTake } from '../game/survey.ts'
 import { salvageToTake, salvageableWrecks } from '../game/salvage.ts'
 import { foldEngines, foldFuel, jumpDriveOf } from '../game/fold.ts'
+import { refusal, refusalText } from '../game/refusals.ts'
 
 export type BurnOption = LegalBurn
 
@@ -133,17 +134,24 @@ export function seatOptions(view: GameView): SeatOptions {
   const moves = legalMoves(ship)
   const burns: BurnOption[] = moves.burns
   const jump = moves.jumps[0] ?? null
+  // A quiet turn is coast, burn or rotate only: the opening round (RULES §A
+  // Turn), and this seat's own turn back from Home (RULES §Destruction and
+  // Respawn). The reason is the referee's own words.
+  const quiet = isQuietTurn(view.turn, me)
+  const quietReason = refusalText(refusal(isOpeningRound(view.turn) ? 'quietOpening' : 'quietBack'))
   const drive = jumpDriveOf(ship)
   const foldPrice = foldFuel(ship)
   const foldReason = !drive
     ? undefined
-    : drive.isBroken
-      ? 'broken: repair it at a station or by a cold turn'
-      : drive.usedThisTurn
-        ? 'already used this turn'
-        : ship.reactionMass < foldPrice
-          ? `needs ${foldPrice} fuel`
-          : undefined
+    : quiet
+      ? quietReason
+      : drive.isBroken
+        ? 'broken: repair it at a station or by a cold turn'
+        : drive.usedThisTurn
+          ? 'already used this turn'
+          : ship.reactionMass < foldPrice
+            ? `needs ${foldPrice} fuel`
+            : undefined
   const fold = drive
     ? {
         ready: foldReason === undefined,
@@ -163,13 +171,6 @@ export function seatOptions(view: GameView): SeatOptions {
     kind: 'coast',
     moored,
   } as MovementPreview)
-  // A quiet turn reaches nobody: no shot and no scan. The opening round is
-  // one (RULES §A Turn), and so is this seat's own turn back from Home, which
-  // is a first round of its own (RULES §Destruction and Respawn).
-  const quiet = isQuietTurn(view.turn, me)
-  const quietReason = isOpeningRound(view.turn)
-    ? 'no weapon fires in the first round'
-    : 'back from Home: a first round of your own, so no weapon of yours fires'
   const weapons: WeaponOption[] = ship.subsystems
     .filter(s => getSubsystemConfig(s.type).weaponStats)
     .map(weapon => {
@@ -232,9 +233,10 @@ export function seatOptions(view: GameView): SeatOptions {
         }
       : null
   const survey = surveyToTake(me)
-    ? { now: onSurveyRing(here), afterCoast: onSurveyRing(afterCoast) }
+    ? { now: !quiet && onSurveyRing(here), afterCoast: !quiet && onSurveyRing(afterCoast) }
     : null
-  const wrecksAt = (at: Position) => salvageableWrecks(me, view.wrecks, at).map(w => w.id)
+  const wrecksAt = (at: Position) =>
+    quiet ? [] : salvageableWrecks(me, view.wrecks, at).map(w => w.id)
   const salvage = salvageToTake(me)
     ? { wrecksNow: wrecksAt(here), wrecksAfterCoast: wrecksAt(afterCoast) }
     : null
@@ -251,7 +253,7 @@ export function seatOptions(view: GameView): SeatOptions {
 
   const dissipation = getDissipationCapacity(ship.subsystems)
   const power = ship.subsystems
-    .filter(s => isPowerableType(s.type) && !s.isBroken)
+    .filter(s => !quiet && isPowerableType(s.type) && !s.isBroken)
     .map(s => {
       const c = getSubsystemConfig(s.type)
       const amounts: number[] = []

@@ -203,9 +203,11 @@ describe('energy: power', () => {
     expect(event).toMatchObject({ subsystemId: 'side-2', subsystemType: 'shields' })
   })
 
-  it('is allowed on a quiet turn: a wall reaches nobody', () => {
-    const state = { ...rackAndTarget(), turn: FIRST_TURN }
-    expect(executeTurnAs(state, power(1, 'side-2', 2), coast(2)).errors).toBeUndefined()
+  it('is refused on a quiet turn: it is coast, burn or rotate only', () => {
+    expectRefusedUnless(
+      executeTurnAs({ ...rackAndTarget(), turn: FIRST_TURN }, power(1, 'side-2', 2), coast(2)),
+      executeTurnAs(rackAndTarget(), power(1, 'side-2', 2), coast(2))
+    )
   })
 
   it.each([

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { foldFuel } from '../../game/fold.ts'
 import type { FoldAction, GameState, PlayerAction, Position } from '../../models/game.ts'
-import { oppositeFacing } from '../../models/game.ts'
+import { FIRST_TURN, oppositeFacing } from '../../models/game.ts'
 import { legalMoves, projectPosition } from '../../game/movement.ts'
 import { wrapSector } from '../../game/geometry.ts'
 import { planFold } from '../../ai/behaviors/fold.ts'
@@ -80,6 +80,9 @@ describe('bots fold with the jump drive', () => {
   it.each<[string, (s: GameState) => GameState]>([
     ['a station one coast away', s => shortOfStation(s, 'p1', GAMMA)],
     ['a broken drive', s => withSub(s, 'p1', 'side-2', { isBroken: true })],
+    // A quiet turn moves only by a coast or a burn (RULES §A Turn).
+    ['the first round under way', s => ({ ...s, turn: FIRST_TURN })],
+    ['its turn back from Home under way', s => withPlayer(s, 'p1', { recovering: true })],
   ])('does not fold with %s, and its turn is accepted', (_label, setUp) => {
     // The same table with neither: the bot folds there (the case above).
     expect(foldsOf(botDecideActions(viewFor(hauling(), 'p1')).actions)).toHaveLength(1)
@@ -224,6 +227,11 @@ describe('bots fold out of fire', () => {
   it.each<[string, GameState]>([
     ['a laser it cannot see', underFire(2, false)],
     ['a full hull the laser only scratches', underFire(10, true)],
+    ['the first round under way', { ...underFire(2, true), turn: FIRST_TURN }],
+    [
+      'its turn back from Home under way',
+      withPlayer(underFire(2, true), 'p1', { recovering: true }),
+    ],
   ])('does not fold with %s and no turns to save', (_label, state) => {
     expect(foldsOf(botDecideActions(viewFor(underFire(2, true), 'p1')).actions)).toHaveLength(1)
     const actions = botDecideActions(viewFor(state, 'p1')).actions

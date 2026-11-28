@@ -147,7 +147,8 @@ berth or at a moored target is refused.
 Three secondary cards are taken with a tactical action of their own, each
 with a `sequence` and judged at that point of the turn, like a scan; one that
 does not hold there is refused. A quiet turn (the opening round, a ship's
-first turn back from Home) allows all three: they touch nobody's ship.
+first turn back from Home) refuses all three, and `power` too: it is coast,
+burn or rotate only.
 
 - `survey` (`{}`): Survey's data comes aboard if the ship is on Black Hole
   Ring 1 there and an undone Survey has no data aboard (the first such card in

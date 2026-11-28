@@ -63,6 +63,7 @@ import {
   isMooredAt,
   isOnBoard,
   isPowerableType,
+  isQuietTurn,
   isWeaponType,
   jumpDriveOf,
   lowestCriticalFace,
@@ -979,8 +980,14 @@ export function previewPlan(
     warnings,
     dockOffer: dockOfferFor(view, me, finalPosition.position, projectedFuel),
     seizeOffer: seizeOfferFor(view, me, steps, stepStart, finalPosition),
-    surveyOffer: surveyOfferFor(me, steps, stepStart, finalPosition),
-    salvageOffer: salvageOfferFor(view, me, steps, stepStart, finalPosition),
+    // A quiet turn is coast, burn or rotate only: no survey and no salvage
+    // (a marker and a seizure the engine's own lists already leave out).
+    surveyOffer: isQuietTurn(view.turn, me)
+      ? null
+      : surveyOfferFor(me, steps, stepStart, finalPosition),
+    salvageOffer: isQuietTurn(view.turn, me)
+      ? null
+      : salvageOfferFor(view, me, steps, stepStart, finalPosition),
     markOffer: markOfferFor(view, me, steps, stepStart, finalPosition),
     repairable: repairableFor(me, loadout),
   }

@@ -46,8 +46,8 @@ Data flow: `UI → WebSocket → server → engine → new state → viewFor →
 3–6 players (two has no rules of its own yet). Ships orbit a black hole (5 rings) and three planets (4 rings
 each); every ring has 24 sectors. Everyone deploys on black hole ring 2, 3 or 4, at least three
 sectors from every placed ship; that position is their Home (destroyed ships respawn there, drift one turn, and
-their next turn is a first round of their own: untouchable until it is over, and
-firing at, scanning and seizing from nobody on it). Transfer lanes are one-way 4-sector arcs: each planet has an outbound lane
+their next turn is their first turn back: untouchable until it is over, and they can
+only coast, burn or rotate on it). Transfer lanes are one-way 4-sector arcs: each planet has an outbound lane
 from black hole ring 5 to its ring 4 and an inbound lane back. Stations orbit planet ring 2, with a faster ring 1 inside them, and are where cargo is
 loaded, ships are repaired and data is delivered. A station spans three sectors of
 its ring (`DOCKING_REACH` either side of its centre, `inDockingReach`): a ship that
@@ -127,9 +127,10 @@ check (over 10 is hull damage, then dissipate and carry the rest) → docking (o
 arrival only, and not for a ship its check destroyed) → missions (completed
 cards face-up, Escorts paid) →
 pass. Once a round, after the last seat's turn, the stations advance (their own
-step, carrying moored ships, whose lit scoops take their fuel then). The first round reaches nobody (no weapon
-fires, nobody scans, nobody seizes) because everyone deploys around one hole, so the opening
-round is for getting off the line.
+step, carrying moored ships, whose lit scoops take their fuel then). You can only coast, burn or rotate on
+your first turn (a quiet turn, `isQuietTurn`; the scoop rides on a coast, and no lane leaves
+the deployment rings), because everyone deploys around one hole, so the opening round is
+for getting off the line.
 
 ## Key files
 
@@ -1467,6 +1468,24 @@ not an argument:
   Destroy −12.2 → −11.4); they fold 44–67% more often and win no more; no
   preset carries both, so natural play is identical game for game. A rule
   for the table, not a lever.
+- **A quiet turn is coast, burn or rotate only.** Adopted 28 Nov 2026,
+  the designer's rule: you can only coast, burn or rotate on your first
+  turn, and on your first turn back after being destroyed (the scoop rides
+  on a coast). It replaced a list (no shot, scan or seizure; power, survey,
+  salvage and the Escort mark allowed), and it also takes the fold and
+  power away. A jump was already out of reach: every ship starts that turn
+  on black hole ring 2–4, and lanes leave from ring 5. One refusal pair,
+  `quietOpening` / `quietBack` in `quietRefusal`; `escortableAt` is empty
+  on one, and the bots (`readyDrive`, `standingPower`, `turnTakings`), the
+  agent seat's options and the table's plan read `isQuietTurn`. Measured
+  on the same seeds, 300 games at three seats: rounds 23.4 → 23.0 (median
+  21), kills 2.37 → 2.33, surveys taken 1.43 a game either way (192 were
+  taken in round one, now none), Escort marks 1.95 → 1.77 and salvages
+  0.77 → 0.70 a game, shields powered 44 → 39% of turns; the lancer read
+  36 → 45% on 124 games, the rest within 7. The fold alone (measured first,
+  same day): the compressor + jump drive hauler dealt Deliver folded on its
+  first turn in 24% of games and on 27 of its 100 turns back from Home,
+  and went 42.7 → 41.3%. A rule for the table, not a lever.
 - **A scan reaching 4 sectors.** Tried 26 Nov 2026 to lift Intercept: no
   measurable change (the first scan already lands in round 2). Back at 3.
 - **Pirates take data before loot.** Adopted 26 Nov 2026, the designer's
