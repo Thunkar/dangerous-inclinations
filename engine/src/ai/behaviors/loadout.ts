@@ -147,7 +147,7 @@ export const BOT_PRESET_LOADOUTS: Record<BotPresetId, ShipLoadout> = {
   },
   corsair: {
     forwardSlots: ['missiles'],
-    sideSlots: ['laser', 'laser', 'laser', 'radiator'],
+    sideSlots: ['laser', 'laser', 'jump_drive', 'radiator'],
   },
   warden: {
     forwardSlots: ['disruptor'],
@@ -171,7 +171,7 @@ export const BOT_PRESET_LOADOUTS: Record<BotPresetId, ShipLoadout> = {
   },
   freighter: {
     forwardSlots: ['fuel_compressor'],
-    sideSlots: ['shields', 'shields', 'radiator', 'laser'],
+    sideSlots: ['shields', 'jump_drive', 'radiator', 'laser'],
   },
   convoy: {
     forwardSlots: ['fuel_compressor'],

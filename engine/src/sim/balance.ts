@@ -288,31 +288,14 @@ const offbookRows: RowSpec[] = (
     // hole and a planet, never planet to planet and never a station's, for
     // 8 fuel (6 with a compressor), 3 energy on the drive and 3 on the engines;
     // it never breaks.
-    // At 400 games (26 Nov 2026) the four rows read +1 / -1 / +7 / +9 over
-    // their bars, no failing flag. The price is the designer's to tune.
-    [
-      'jump_hauler',
-      'compressor + jump drive + shields + laser + radiator',
-      hull('fuel_compressor', 'jump_drive,shields,laser,radiator'),
-      'deliver',
-    ],
+    // The watcher, the corsair and the freighter carry one (28 Nov 2026), so
+    // the logical rows cover the interceptor, the missile hunter and the
+    // hauler; the railgun hunter is the shape no preset has.
     [
       'jump_hunter',
       'railgun + jump drive + laser + rack + radiator',
       hull('railgun', 'jump_drive,laser,ballistic_rack,radiator'),
       'destroy',
-    ],
-    [
-      'jump_corsair',
-      'missile bow + jump drive + lasers×2 + radiator',
-      hull('missiles', 'jump_drive,laser,laser,radiator'),
-      'destroy',
-    ],
-    [
-      'jump_interceptor',
-      'sensor bow + jump drive + shields + laser + radiator',
-      hull('sensor_array', 'jump_drive,shields,laser,radiator'),
-      'intercept',
     ],
   ] as Array<[string, string, ShipLoadout, Exclude<BarName, 'any'>]>
 ).map(([name, label, loadout, bar]) => ({

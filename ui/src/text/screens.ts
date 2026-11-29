@@ -145,13 +145,14 @@ export const SCREENS = {
       presets: {
         gunship: 'Railgun, laser and rack: shots through shields, and point defence',
         lancer: 'Railgun, two plasma and a laser, no shields: run a carrier down, for Piracy',
-        corsair: 'Missile bow and three lasers, no shields: finish wrecks from range, for Salvage',
+        corsair:
+          'Missile bow, two lasers and a jump drive, no shields: fold onto a wreck, for Salvage',
         warden: 'Disruptor bow and two plasma: strip a wall, break what is behind, for Escort',
         raider: 'Shields, disruptor and plasma: strip a wall, then break what is behind it',
-        watcher: 'Two shields and a laser: keep the data you scanned, for Survey',
+        watcher: 'Shields, a laser and a jump drive: keep the data you scanned, for Survey',
         picket: 'Two launchers and shields: hits from across the well, for Salvage',
         sentry: 'Laser, rack and shields: ride beside a carrier, for Escort',
-        freighter: 'Two shields and a laser: the safe cargo run',
+        freighter: 'Shields, a laser and a jump drive: the cargo run, folded short',
         convoy: 'Two racks and shields: point defence, for Piracy or Escort',
         smuggler: 'Two launchers and shields: hits from across the well, for Salvage',
         ghost: 'Disruptor, laser and plasma, no shields: break a pursuer, for Tanker',

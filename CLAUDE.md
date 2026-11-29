@@ -918,7 +918,7 @@ not an argument:
 - **A missile hunter as the default.** In a duel against the compressor with
   racks×2 the old preset (railgun, missiles, rack, shields, radiator) completed
   Destroy 34% of the time and the prey won 69%: a powered rack rolls at every
-  missile. Since 3 Oct 2026 the corsair (missile bow, lasers×3) is the
+  missile. Since 3 Oct 2026 the corsair (missile bow, lasers×2, jump drive) is the
   hunter a Salvage asks for, and the rack gunship stays the default,
   because sending more hunters to missiles takes the racks off the table.
 - **Two lost turns on death.** A respawned ship sat at a known sector with no
@@ -1339,11 +1339,11 @@ not an argument:
   primary chooses the role, the secondaries the preset (Piracy > Salvage >
   Escort > Survey > Tanker when two ask). Hunter: gunship (railgun; laser,
   rack, shields), the default; lancer for Piracy (railgun; plasma×2, laser);
-  corsair for Salvage (missile bow; lasers×3); warden for Escort (disruptor
+  corsair for Salvage (missile bow; lasers×2, jump drive since 28 Nov 2026); warden for Escort (disruptor
   bow; plasma×2, shields). Interceptor, all sensor bows: raider (shields,
   disruptor, plasma), the default; watcher for Survey (shields, laser, jump drive since 26 Nov 2026);
   picket for Salvage (missiles×2, shields); sentry for Escort (laser, rack,
-  shields). Hauler, all compressors: freighter (shields×2, laser), the
+  shields). Hauler, all compressors: freighter (shields, laser, jump drive since 28 Nov 2026), the
   default; convoy for Piracy and Escort (racks×2, shields); smuggler for
   Salvage (missiles×2, shields); ghost for Tanker (disruptor, laser, plasma).
   Every preset carries one radiator. The first four-preset set (2 Oct)
@@ -1457,6 +1457,20 @@ not an argument:
   so a fold rarely saves the 3 turns the bots ask of it (`FOLD_MIN_SAVING`).
   The bots also fold out of a lethal volley (`planEscape`) and only onto
   landings the table cannot cost hull (`exposure.ts`).
+- **A jump drive for every role.** Adopted 28 Nov 2026, the designer's
+  call, for flavour: the corsair takes a drive for its third laser (fold
+  onto a wreck, for Salvage) and the freighter for its second shield, so
+  with the watcher each role has one preset that folds. Six candidates
+  measured at 400 games a row, each preset flown with its own card
+  (today → with the drive, against its bar): corsair 45 → 39% (38),
+  lancer 37 → 40% (38), freighter 34 → 40% (40), convoy 37 → 40% (43),
+  smuggler 44 → 46% (39), warden 40 → 25% (39, `weak`). The two adopted,
+  together: corsair 39% against 38, freighter 39% against 40, 0.73 and
+  0.55 folds a game; natural play 21 rounds and 2.4 / 4.4 kills at three /
+  four seats (2.6 / 4.7 before); no new flag (the missile boat and the
+  sensor bow with three launchers sit at +10 to +12 on main as well). The
+  off-book `jump_hauler`, `jump_corsair` and `jump_interceptor` rows went,
+  each now a preset.
 - **A compressor cheapens the fold.** Adopted 27 Nov 2026, the designer's
   lore: the drive opens the fold for 5 fuel and the engines carry the ship
   through it for 3, a jump's price, so a working compressor cuts their share
