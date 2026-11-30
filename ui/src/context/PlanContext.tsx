@@ -46,6 +46,7 @@ import {
   type SurveyOption,
   shotIndex,
   type FireStep,
+  type HazardPreview,
   type MoveChoice,
   type MoveReadiness,
   type MoveStep,
@@ -105,6 +106,12 @@ interface PlanContextValue {
   foldReady: MoveReadiness
   /** The sectors a fold from where the move starts may land on (`plan/preview.foldTargets`). */
   foldTargets: Position[]
+  /** Whether a wormhole crossing can be taken: a wormhole open, the move starting on a mouth facing prograde, its fuel. */
+  crossReady: MoveReadiness
+  /** Where a crossing from where the move starts comes out, or null (`plan/preview.crossTarget`). */
+  crossTarget: Position | null
+  /** The hazard in force where the plan ends: what it puts on the track or takes off the hull. */
+  hazard: HazardPreview | null
   scoopGain: number
   /** Heat at the check: the track as it stands plus every point of energy the plan puts on a tile. */
   projectedHeat: number
@@ -293,6 +300,8 @@ function SeatedPlanProvider({ me, children }: { me: Player; children: ReactNode 
     jumpReady,
     foldReady,
     foldTargets,
+    crossReady,
+    crossTarget,
     scoopGain,
     dockSale,
     seizeChoices,
@@ -612,6 +621,9 @@ function SeatedPlanProvider({ me, children }: { me: Player; children: ReactNode 
       jumpReady,
       foldReady,
       foldTargets,
+      crossReady,
+      crossTarget,
+      hazard: preview.hazard,
       scoopGain,
       projectedHeat,
       projectedFuel: preview.projectedFuel,
@@ -683,6 +695,8 @@ function SeatedPlanProvider({ me, children }: { me: Player; children: ReactNode 
       jumpReady,
       foldReady,
       foldTargets,
+      crossReady,
+      crossTarget,
       scoopGain,
       projectedHeat,
       actions,

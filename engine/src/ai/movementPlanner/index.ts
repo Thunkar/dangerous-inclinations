@@ -43,6 +43,7 @@ export type {
   MovementAlternatives,
   PlannerOptions,
   PlannerAvoid,
+  PlannerEvents,
   PlannerMode,
   MovementActionType,
   PredecessorInfo,
@@ -171,7 +172,7 @@ export function planShipToTarget(
  * of a jump inside its arrival arc.
  */
 export function getFirstAction(plan: MovementPlan): {
-  actionType: 'coast' | 'burn' | 'well_transfer'
+  actionType: 'coast' | 'burn' | 'well_transfer' | 'cross'
   burnIntensity?: BurnIntensity
   sectorAdjustment: number
   targetFacing?: Facing
@@ -198,6 +199,9 @@ export function getFirstAction(plan: MovementPlan): {
       destinationWellId: step.to.wellId,
       massCost: step.massCost,
     }
+  }
+  if (step.actionType === 'cross') {
+    return { actionType: 'cross', sectorAdjustment: 0, massCost: step.massCost }
   }
   return { actionType: 'coast', sectorAdjustment: 0, massCost: step.massCost }
 }

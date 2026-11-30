@@ -29,6 +29,7 @@ import { escortCandidates, unplacedEscorts } from '../game/escort.ts'
 import { onSurveyRing } from '../game/survey.ts'
 import { getJumpOptions, phasedJumpDestination } from '../models/gravityWells.ts'
 import { walkTurn } from '../game/walk.ts'
+import { crossingExit } from '../game/wormhole.ts'
 import { refusalText } from '../game/refusals.ts'
 
 export interface FireIntent {
@@ -83,6 +84,12 @@ export interface TurnIntent {
      * one move, with no drift. Actions after it are taken where it lands.
      */
     | { kind: 'fold'; wellId: string; ring: number; sector: number }
+    /**
+     * A wormhole crossing (RULES §Events, Wormhole): facing prograde, from a
+     * sector of an open wormhole's mouth to the same ring and sector of the other.
+     * Actions after it are taken where it comes out.
+     */
+    | { kind: 'cross' }
   /**
    * Shots in the order given within each side of the move. Order matters: a
    * salvo that lands flies and attacks as it is launched, so list it before
@@ -261,7 +268,7 @@ function energyTargets(ship: ShipState, intent: TurnIntent, notes: string[]): En
 /**
  * The thrusters turn the ship once a turn, before the move or right after
  * it. A move that needs a facing decides it: a burn's own facing when it
- * names one, prograde for a jump. Asked with `true`, the rotation goes
+ * names one, prograde for a jump or a crossing. Asked with `true`, the rotation goes
  * before a move that leaves the facing free (or names none) and right after
  * a move that already has the facing it needs, so a burn onto a ring can
  * turn the ship to scan or fire along it; "before" and "after" say which.
@@ -273,7 +280,11 @@ function planRotation(
   notes: string[]
 ): { rotation: Side | null; turned: Facing } {
   const moveFacing: Facing | undefined =
-    move.kind === 'burn' ? move.facing : move.kind === 'jump' ? 'prograde' : undefined
+    move.kind === 'burn'
+      ? move.facing
+      : move.kind === 'jump' || move.kind === 'cross'
+        ? 'prograde'
+        : undefined
   const asked = rotate === true ? 'auto' : rotate === 'before' || rotate === 'after' ? rotate : null
   if (rotate !== undefined && rotate !== false && asked === null)
     notes.push(`"rotate" is true, "before" or "after", not ${JSON.stringify(rotate)}; ignored`)
@@ -315,6 +326,13 @@ function stances(
     return {
       pre,
       post: { wellId: move.wellId, ring: move.ring, sector: move.sector, facing: postFacing },
+    }
+  // A crossing comes out on the same ring and sector of the other mouth; off
+  // a mouth it goes nowhere, and the walk says why.
+  if (move.kind === 'cross')
+    return {
+      pre,
+      post: { ...(crossingExit(view.openWormholes, pre) ?? positionOf(pre)), facing: postFacing },
     }
   const preview: MovementPreview =
     move.kind === 'coast'
@@ -598,6 +616,7 @@ function moveAction(playerId: string, move: Move, seq: Sequence): PlayerAction {
       sequence: seq(),
       data: { wellId: move.wellId, ring: move.ring, sector: move.sector },
     }
+  if (move.kind === 'cross') return { type: 'cross', playerId, sequence: seq(), data: {} }
   return {
     type: 'well_transfer',
     playerId,

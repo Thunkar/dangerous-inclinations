@@ -119,15 +119,24 @@ Both defences are whole for every attacker: a shield's cubes that absorb are
 spent for that player-turn only, and a rack rolls at up to four each turn.
 
 Turn: (respawn turn if destroyed) → clear the loadout → actions in chosen order (power,
-rotate, one move: coast/burn/jump/fold, fire, scan, seize, survey, salvage, mark; a
+rotate, one move: coast/burn/jump/fold/cross, fire, scan, seize, survey, salvage, mark; a
 missile flies its 3 steps and may attack the moment it is launched, and a
 seizure, a survey, a salvage and a mark take effect where they come) → own
 missiles from earlier turns fly and ride, in the order that lands → heat
 check (over 10 is hull damage, then dissipate and carry the rest) → docking (on
 arrival only, and not for a ship its check destroyed) → missions (completed
 cards face-up, Escorts paid) →
-pass. Once a round, after the last seat's turn, the stations advance (their own
-step, carrying moored ships, whose lit scoops take their fuel then). You can only coast, burn or rotate on
+pass. Once a round, after the last seat's turn, comes the environmental turn
+(RULES §The environmental turn): the stations advance, carrying moored ships,
+whose lit scoops take their fuel then; the wrecks drift; then the event deck
+turns: Now is discarded, Coming moves to Now and a new Coming is
+drawn (RULES §Events; the first Coming at the end of round 1). The deck is a
+game option (`events`, on by default), shuffled from its own random stream
+(`eventRngState`), so with it off every other die rolls the same; the card in
+Now is in force (`game/eventDeck.ts`, the cards in `models/eventDeck.ts`),
+except that a Wormhole's mouths stay open after it leaves Now until a Collapse
+(`GameState.openWormholes`; the `cross` in `game/wormhole.ts`); hazards hit at
+the owner's heat check. You can only coast, burn or rotate on
 your first turn (a quiet turn, `isQuietTurn`; the scoop rides on a coast, and no lane leaves
 the deployment rings), because everyone deploys around one hole, so the opening round is
 for getting off the line.
@@ -152,7 +161,8 @@ engine/src/game/        turns.ts (pipeline), actionProcessors.ts, validators.ts 
 engine/src/ai/          botDecideActions(view), botChooseLoadout, botChooseDeployment
 engine/src/agent/       the arena's seat: digest, options, intent → actions
 engine/src/text/        the engine's words: mission cards, refusals, agent rules
-engine/src/sim/         runGame, runBatch (workers), stats (from events), cli
+engine/src/sim/         runGame, runBatch (workers), stats (from events), overrides, measure/ (the
+                        sections, the reports and the `yarn measure` CLI)
 engine/src/test/        vitest; helpers in testUtils.ts
 server/src/             services/gameService.ts, websocket/roomHandler.ts, routes/
 ui/src/                 context/ (game, animation, plan + planReadout, routePlan,
@@ -207,11 +217,11 @@ yarn dev:all
 yarn build          # engine must build before server/ui typecheck
 yarn test           # Prettier's check, then every package's typecheck, the engine and ui tests and the server smoke
 yarn format         # one Prettier style for the whole repo (.prettierrc.json); prose and pages are left alone
-yarn workspace @dangerous-inclinations/engine sim --games=100 --bots=3 --baseSeed=1
-yarn workspace @dangerous-inclinations/engine sim --games=100 --bots=3 --baseSeed=1 --tiebreak --tiles=ballistic_rack.damage=3
 yarn workspace @dangerous-inclinations/server smoke   # no Redis needed: leak checks on every message
-yarn workspace @dangerous-inclinations/engine balance --quick   # balance regression: natural, baselines, logical, illogical, off-book, extreme; flags
-yarn workspace @dangerous-inclinations/engine bench --output=../docs/benchmark.md  # the standing benchmark page
+yarn workspace @dangerous-inclinations/engine measure --quick   # every section once: the benchmark page, the balance table (flags, exit code), the events table
+yarn workspace @dangerous-inclinations/engine measure --report=benchmark --output=../docs   # the standing benchmark page, docs/benchmark.md
+yarn workspace @dangerous-inclinations/engine measure --custom --games=100 --players=3 --baseSeed=1 --tiebreak --tiles=ballistic_rack.damage=3   # one ad-hoc batch
+yarn workspace @dangerous-inclinations/engine measure --help    # every flag
 yarn workspace @dangerous-inclinations/server seat help          # a seat at the table for an agent or a terminal
 yarn cad                                                          # FluidCAD viewer for cad/ (localhost:3100; reads the engine's source, no build needed)
 yarn workspace @dangerous-inclinations/cad export                 # every printable to cad/out/<folder>/*.step + .stl
@@ -239,8 +249,42 @@ autopilot: an illegal intent is refused before submission and the agent gets
 the engine's reasons, the legal options and the full rules back until its
 turn is legal.
 
-Benchmark: `yarn bench` (engine) writes `docs/benchmark.md`, one page describing
-how the rules as they stand play at 3/4/5/6 seats: length in rounds and in table
+Measurement: `yarn measure` (engine, `sim/measure/`) plays a matrix of
+sections once and writes three reports from the same games: the benchmark
+page, the balance table and the events table. The sections are a registry
+(`measure/sections.ts`): **natural** (3/4/5/6 seats, bots choosing everything),
+**baselines**, **logical**, **illogical**, **offbook**, **extreme** and
+**events**. Each says how its games are played (games, first seed, turn cap,
+tiebreak) and which rules it plays under; a `--rules=` on the command line wins
+over a section's own. Natural play is 120 games a seat count on seeds 20000+,
+capped at 150 turns a seat; every forced row is 100 games on seeds 5000+, capped
+at 400 with the tiebreak. `--quick` is 40 games a row everywhere, `--games=`
+any number, `--baseSeed=` moves every section's seeds. One stamp (the date,
+the channels in force, each section as played) heads every report, so two
+versions of a report can be diffed to see what a rule change actually did.
+Keep the games and seeds fixed between runs or the comparison is worthless.
+`--only=` takes sections, row ids (`illogical:freighter+destroy`) or bare row
+names (`turtle`), and a token that names nothing stops the run.
+`--report=benchmark,balance,events` picks the reports, and only the sections
+they read are played. `--output=dir` writes `benchmark.md`, `balance.md` with
+`balance.json`, and `events.md`. A section can be **paired**: it names
+`counterfactuals` and every row plays its seeds once more under each, laid
+over its own rules, so a report reads each game against the same seed with one
+rule changed (`pairs` in `measure/run.ts`). The events section is that place:
+natural games with the deck, each seed again without it, again with each kind
+of card a Quiet sky in its places (`--rules=quiet=<kind>`), and again with one
+die thrown away before round 3 (`--rules=reroll=3`, the floor). The events
+table (`measure/events.ts`, counts in `sim/eventStats.ts`) is one row a kind:
+drawn, used (a ship acted on it or was hit), swing (pairs whose winner the swap
+changes), and who gains (where the winner with the card stood when it reached
+Now), against the floor; it has no flags yet. The loadout sections
+(baselines to extreme) pin `events=off`: their bars were set without the deck,
+and its noise would hide a few points between hulls. Natural play, and so the
+benchmark page, plays the game as it is, deck in.
+
+Benchmark: the benchmark report (`measure/benchmark.ts`) is `docs/benchmark.md`,
+one page describing how the rules as they stand play at 3/4/5/6 seats, read off
+the natural games: length in rounds and in table
 time, kills, how games unfold (lead changes, comebacks, the first card, Escort
 markers, wrecks, seizures, sales), the hulls bots chose and their win rates
 (natural bots take the role from the primary and the preset from the
@@ -248,14 +292,13 @@ secondaries, so this is the hand table by another name), every card's pick rate 
 (`sim/cardFunnel.ts`: how often and when its first step happens, how often the
 item is lost and to what, how long the second step takes, and how many games
 end with it started). The last is how a bot playing a card badly shows up as
-a number: both fixes of 28 Sept were found that way. It stamps the rules it ran under at the top, so two versions of the
-page can be diffed to see what a rule change actually did. Keep the games and
-seeds fixed between runs or the comparison is worthless. It is a description and
+a number: both fixes of 28 Sept were found that way. It is a description and
 never fails; the gate is below.
 
-Balance regression: `yarn balance` (engine) answers the designer's four
-questions in six sections, every forced row at 3 players on seat 1: **natural**
-play at 3/4; **baselines** (seat 1 dealt Destroy, Deliver or Intercept with
+Balance regression: the balance report (`measure/balance.ts`) answers the
+designer's four questions in six sections, every forced row at 3 players on
+seat 1: **natural** play at every seat count the run played, the benchmark's
+own games; **baselines** (seat 1 dealt Destroy, Deliver or Intercept with
 its own loadout: the bar every row with that card is read against); **logical**
 (the twelve presets, four per role, with the card their role is for); **illogical** (a preset
 with a card that fights it: sensor bow hauling, compressor hunting); **off-book**
@@ -263,39 +306,43 @@ with a card that fights it: sensor bow hauling, compressor hunting); **off-book*
 launchers, a missile boat, a rack hunter, a fifth wall in the bow, three-shield
 walls); and **extreme** (thirty wild hulls, five shields among them, with
 a random legal hand, against the own-hand
-bar). One table, one flag column. Failing flags: `outlier` (12+ points over its
+bar, seat 1's outright wins in natural play at three seats). One table, one flag column. Failing flags: `outlier` (12+ points over its
 bar), `stall` (20%+ of games at the cap), `slow` (a natural row), `unpunished`
-(an illogical row not below its bar). Informational: `weak` (a preset 12+
+(an illogical row not below its bar), and any of them makes the command exit 1
+(`--no-fail` to read the table without the gate). Informational: `weak` (a preset 12+
 under its bar with its own card), `dead` (an off-book build 12+ under),
 `glass`, `bloody`, `diluted` (the forced hull stuck in under 90% of games; the
 row's other flags are suppressed). Run it after any rule change; `--quick` for
-40 games a row, `--games=200` for a number worth quoting, `--only=section` or
-row ids, `--output=dir` to keep the table. A forced primary is *dealt* to the
+40 games a row, `--games=200` for a number worth quoting. A forced primary is *dealt* to the
 seat, not filtered for, so a Destroy row is a Destroy row on every seed.
 
 Rule experiments: the rules are constants in `engine/src/models/`, not knobs on
 the state. A game is played under RULES.md and nothing else. A proposed change
 is measured before it is adopted with the simulator's experiment-only override
-channels, read by one parser (`sim/overrides.ts`) that `yarn sim`, `yarn bench`
-and `yarn balance` share, so each takes all four and stamps them:
+channels, read by one parser (`sim/overrides.ts`) that both modes of
+`yarn measure` share, so every report takes all four and stamps them:
 `--tiles=fuel_compressor.slotType=side,laser.damage=3` (any field of any
 subsystem, a weapon's firing stats included),
 `--rules=pointsToWin=4` (the table's points to win, a real game option,
-passed to `createGame`), `--bot=aggressiveness=0.8,targetPreference=weakest` (the bots'
+passed to `createGame`; `events=off` likewise, and `quiet=<kind>` and
+`reroll=<round>`, which no table can agree to, applied by `runGame` to the
+game it sets up), `--bot=aggressiveness=0.8,targetPreference=weakest` (the bots'
 parameters) and `--loadouts=` (the bots' presets, by id). Tiles, bot and
 loadouts mutate the configuration of the process that plays the games, so
-the CLIs and each worker thread apply them and `runGame` never does. `yarn sim`
-also takes `--seats=` (a hull
+the CLI and each worker thread apply them and `runGame` never does. The
+question no section asks is one ad-hoc batch, `yarn measure --custom`
+(`measure/custom.ts`): `--players=` seats, `--maxTurns=`, `--tiebreak`,
+`--record`, `--seats=` (a hull
 forced on one seat) and `--hands=bot-1=destroy` (the primary a seat is dealt
 and keeps: the bots price one road to the win and take it every time, so a
-plan they never choose is only measurable dealt). The summary prints turn
+plan they never choose is only measurable dealt). Its summary prints turn
 behaviour (coast/burn/jump/firing shares, shield cubes, heat at check, damage
-soaked). A change that survives its experiment moves into the models, and a
+soaked), and `--output=` keeps it as `summary.json`. A change that survives its experiment moves into the models, and a
 switch whose experiment is over is deleted, not kept: the measurement lives
 in the settled list below and in the commit that removed it.
 
-The batch runner and the sim CLI are not exported from the engine's browser
-barrel (they use worker threads); use `yarn sim`. A single headless game
+The batch runner and `yarn measure` are not exported from the engine's browser
+barrel (they use worker threads); use `yarn measure`. A single headless game
 (`runGame`, `setupBotGame`) is pure and is exported, so a browser page can
 build a canned game with it (the showcase page that did was removed on 20 Sept
 2026; `ui/dev-three.html` renders the 3D board from a hand-made fixture).
@@ -381,7 +428,8 @@ icons.
 **The rules page** (`site/Cheatsheet.tsx`, `site/guide/`) teaches the game in
 the order a first table meets it, eight numbered sections: the goal (the six
 mission cards drawn by the game's own `MissionCard`), setup with the loadout's
-slots, the turn (seven steps, then the stations once a round), moving (the
+slots, the turn (seven steps, then the environmental turn's stations, wrecks
+and event deck once a round, with a sample Coming and Now), moving (the
 three moves drawn, and phasing across two rings), heat (with a check worked by
 `heatAfterCheck`), fighting (the roll strip asks `rollToResult` about every
 face, and a missile's two turns drawn fired before and after the drift), what
@@ -516,7 +564,10 @@ line lands in the frame. A duplex shifts a whole page of backs off its
 fronts, so the backs are one surface (`missions/backs.tsx`): each runs 3mm
 past its card and draws its neighbours' rings where they reach, so the
 orbits run on across every cut, and keeps its wedge and hole 3mm inside
-its edge. The four prints on the page are exclusive (`body[data-printing]`): one
+its edge. **The event deck** (`ui/src/site/events/`, words in
+`text/eventCards.ts`) follows them: its 24 fronts (`EventFront`, each with a
+map of where its card lands) and the back (`EventBack`: paper, a violet
+wedge), printed with the mission decks' sheet code. The five prints on the page are exclusive (`body[data-printing]`): one
 section shell, one `printAs` and one set of A4 pages for all of them
 (`site/print/`), each on its grid (`gridSlots` in `card/sheet.ts`).
 
@@ -1497,7 +1548,7 @@ not an argument:
   taken in round one, now none), Escort marks 1.95 → 1.77 and salvages
   0.77 → 0.70 a game, shields powered 44 → 39% of turns; the lancer read
   36 → 45% on 124 games, the rest within 7, and 37% against a 39 bar at
-  400 games in `yarn balance` (noise). The fold alone (measured first,
+  400 games in the balance table (noise). The fold alone (measured first,
   same day): the compressor + jump drive hauler dealt Deliver folded on its
   first turn in 24% of games and on 27 of its 100 turns back from Home,
   and went 42.7 → 41.3%. A rule for the table, not a lever.
@@ -1533,7 +1584,7 @@ not an argument:
   ghost 35 / 35 / 34% against 40 / 40 / 39, extreme disruptor rows
   26–33% throughout against 32; natural play at 400 games 21 rounds and
   2.4 / 4.7 kills at three / four seats in all three; no failing flag. The
-  disruptor a game at 3–6 seats (`yarn sim` on the bench's seeds), hits
+  disruptor a game at 3–6 seats (a custom batch on the benchmark's seeds), hits
   not blocked: 0.22 / 0.47 / 0.77 / 0.88 before, 0.20 / 0.49 / 0.93 / 1.38
   now, with blocked hits 0.07 / 0.11 / 0.16 / 0.15 → 0.09 / 0.21 / 0.23 /
   0.28.

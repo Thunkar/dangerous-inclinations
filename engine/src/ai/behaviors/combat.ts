@@ -362,6 +362,8 @@ export function disruptBlockChance(
   target: Opponent,
   before: ReadonlyArray<{ damage: number; shieldPerCube: number | null }> = []
 ): number {
+  // A Magnetic storm in their well: no wall stops anything (RULES §Events).
+  if (target.stormed) return 0
   const rack = getSubsystemConfig('ballistic_rack')
   const sensor = getSubsystemConfig('sensor_array')
   // A count the other powerable subsystem of that slot cannot hold is a shield.

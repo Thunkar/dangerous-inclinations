@@ -16,8 +16,8 @@
  * then two backs for a duplex printer, and nothing else on the page prints. The loadout cards
  * follow it (`loadouts/`), one per preset, and print nine to a page from
  * their own button; then the subsystems card (`subsystems/`), every
- * subsystem on two faces, and the mission decks (`missions/`), both piles,
- * double-sided.
+ * subsystem on two faces, the mission decks (`missions/`), both piles,
+ * double-sided, and the event deck (`events/`), printed as the decks are.
  */
 import { useState } from 'react'
 import { Box } from '@mui/material'
@@ -51,6 +51,8 @@ import { MissionDeckSection } from './missions/MissionDeckSection'
 import { SubsystemSection } from './subsystems/SubsystemSection'
 import { SUBSYSTEM_CSS } from './subsystems/subsystemStyles'
 import { MISSION_DECK_CSS } from './missions/missionDeckStyles'
+import { EventDeckSection } from './events/EventDeckSection'
+import { EVENT_CSS } from './events/eventStyles'
 import { rich } from '../utils/rich'
 
 const T = CHEATSHEET
@@ -68,6 +70,7 @@ ${CARD_CSS}
 ${LOADOUT_CSS}
 ${SUBSYSTEM_CSS}
 ${MISSION_DECK_CSS}
+${EVENT_CSS}
 ${PRINT_CSS}
 `
 
@@ -270,6 +273,7 @@ export function Cheatsheet() {
       <PrintCard />
       <SubsystemSection />
       <MissionDeckSection />
+      <EventDeckSection />
       <LoadoutSection />
       <SiteFooter />
     </Box>

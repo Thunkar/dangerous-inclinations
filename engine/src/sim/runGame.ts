@@ -18,7 +18,7 @@ import { RECORDING_SCHEMA_VERSION } from '../recording/types.ts'
 import { cloneState } from '../recording/replay.ts'
 import type { RuleOverrides } from './ruleOverrides.ts'
 import type { SeatLoadouts, SeatHands } from './loadoutOverrides.ts'
-import { createGame, submitLoadout } from '../game/setup.ts'
+import { createGame, submitLoadout, type GameOptions } from '../game/setup.ts'
 import { assignMissionId, buildPrimaryDeck, cardForPlayer } from '../game/missions/missionDeck.ts'
 import { isPrimaryType } from '../models/missions.ts'
 import { isPowerableType } from '../models/subsystems.ts'
@@ -28,7 +28,8 @@ import { executeTurn } from '../game/turns.ts'
 import { viewFor } from '../game/view.ts'
 import { isMooredAt } from '../game/stations.ts'
 import { isPlanet } from '../models/gravityWells.ts'
-import { pickIndex, freshSeed, withRng } from '../utils/rng.ts'
+import { pickIndex, freshSeed, withRng, Rng } from '../utils/rng.ts'
+import { EVENT_DECK, eventCard, type EventKind } from '../models/eventDeck.ts'
 import { botChooseDeployment, botChooseLoadout, botDecideActions } from '../ai/index.ts'
 
 export interface GameConfig {
@@ -42,7 +43,11 @@ export interface GameConfig {
   label?: string
   /** At the turn cap, declare the player with most completed missions (then most hull) the winner. */
   tiebreak?: boolean
-  /** Experiment-only rule overrides: points to win (see sim/ruleOverrides.ts). */
+  /**
+   * Rule overrides (see sim/ruleOverrides.ts): points to win and the event
+   * deck go to `createGame`; a kind swapped for Quiet sky and a die thrown
+   * away are experiments this function applies to the game it sets up.
+   */
   rules?: RuleOverrides
   /** Experiment-only: force a hull on a seat (`bot-1`…), whatever its hand asks for. */
   seatLoadouts?: SeatLoadouts
@@ -112,6 +117,21 @@ export interface GameRunResult {
   turnStats: TurnStat[]
   recording?: GameRecording
   failure?: InvalidTurn
+  /** Every event card that reached Now, in order, and who led the table when it did. */
+  eventsNow: EventNow[]
+}
+
+/** An event card reaching Now (RULES §Events), and the standings at that moment. */
+export interface EventNow {
+  /** The round it is in force for. */
+  round: number
+  cardId: number
+  kind: EventKind
+  /**
+   * The one player ahead when it turned (most points, then most hull), or
+   * null when two share the top on both.
+   */
+  leaderId: string | null
 }
 
 /** Seats in a game when the caller names none: the batch runner and the CLI use these too. */
@@ -177,13 +197,13 @@ export function setupBotGame(
   botCount: number,
   seatLoadouts?: SeatLoadouts,
   seatHands?: SeatHands,
-  /** What the table plays to; the engine's default when omitted. */
-  pointsToWin?: number
+  /** The table's agreements (points to win, the event deck); the engine's defaults when omitted. */
+  options?: GameOptions
 ): GameState {
   let state = createGame(
     botIds(botCount).map((id, i) => ({ id, name: `Bot ${i + 1}` })),
     seed,
-    { pointsToWin }
+    options
   )
   if (seatHands) state = dealForcedPrimaries(state, botCount, seatHands)
 
@@ -227,16 +247,20 @@ export function runGame(config: GameConfig = {}): GameRunResult {
   const maxTurns = config.maxTurns ?? DEFAULT_MAX_TURNS
   const record = config.record ?? true
 
-  const initialState = setupBotGame(
+  const dealt = setupBotGame(
     seed,
     botCount,
     config.seatLoadouts,
     config.seatHands,
-    // Points to win is a table agreement, not a constant the override channel
-    // reassigns: it is dealt into the game like any other setting.
-    config.rules?.pointsToWin
+    // Points to win and the event deck are table agreements, not constants
+    // the override channel reassigns: they are dealt into the game.
+    { pointsToWin: config.rules?.pointsToWin, events: config.rules?.events }
   )
+  const initialState = config.rules?.quiet ? quietKind(dealt, config.rules.quiet) : dealt
   let state = initialState
+  const reroll = config.rules?.reroll
+  let rerolled = false
+  const eventsNow: EventNow[] = []
   const turns: GameRunResult['turns'] = []
   const turnStats: TurnStat[] = []
   const recorded: RecordedTurn[] = []
@@ -247,6 +271,14 @@ export function runGame(config: GameConfig = {}): GameRunResult {
     if (state.phase === 'ended') {
       endReason = 'victory'
       break
+    }
+    // Experiment only: one die thrown away before the round's first turn
+    // moves every roll after it, the chaos floor a card's swing is read against.
+    if (reroll !== undefined && !rerolled && state.turn >= reroll) {
+      const rng = new Rng(state.rngState)
+      rng.next()
+      state = { ...state, rngState: rng.state }
+      rerolled = true
     }
     const active = state.players[state.activePlayerIndex]
     const turnNumber = state.turn
@@ -266,6 +298,14 @@ export function runGame(config: GameConfig = {}): GameRunResult {
     }
 
     state = result.gameState
+    for (const e of result.events)
+      if (e.type === 'event_now' && e.cardId !== null && e.kind !== null)
+        eventsNow.push({
+          round: state.turn,
+          cardId: e.cardId,
+          kind: e.kind,
+          leaderId: leaderOf(state),
+        })
     turns.push({ turnNumber, playerId: active.id, actions, events: result.events })
     turnStats.push(turnStat(turnNumber, active.id, result.events, state))
     if (record) {
@@ -320,7 +360,40 @@ export function runGame(config: GameConfig = {}): GameRunResult {
     turnStats,
     recording,
     failure,
+    eventsNow,
   }
+}
+
+/**
+ * Experiment only (`--rules=quiet=<kind>`): every card of `kind` in the deck
+ * becomes a Quiet sky, in its place. The deck shuffles on its own stream and a
+ * shuffle moves places, not cards, so every card is drawn in the round it
+ * would have been: the swapped card simply does nothing.
+ */
+function quietKind(state: GameState, kind: EventKind): GameState {
+  const quiet = EVENT_DECK.find(c => c.kind === 'quiet_sky')!.id
+  const swap = (id: number) => (eventCard(id).kind === kind ? quiet : id)
+  const deck = state.eventDeck
+  return {
+    ...state,
+    eventDeck: {
+      draw: deck.draw.map(swap),
+      discard: deck.discard.map(swap),
+      coming: deck.coming === null ? null : swap(deck.coming),
+      now: deck.now === null ? null : swap(deck.now),
+    },
+  }
+}
+
+/** The one player ahead: most points, then most hull; null on a tie on both. */
+function leaderOf(state: GameState): string | null {
+  const ranked = state.players
+    .map(p => ({ id: p.id, points: p.points, hull: p.ship.hitPoints }))
+    .sort((a, b) => b.points - a.points || b.hull - a.hull)
+  const [first, second] = ranked
+  if (!first) return null
+  if (second && second.points === first.points && second.hull === first.hull) return null
+  return first.id
 }
 
 function turnStat(turn: number, playerId: string, events: GameEvent[], after: GameState): TurnStat {

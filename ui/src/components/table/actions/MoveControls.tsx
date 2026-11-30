@@ -10,6 +10,8 @@ import {
   calculateBurnMassCost,
   BLACK_HOLE_ID,
   calculateJumpMassCost,
+  crossingEngines,
+  crossingFuel,
   drawFor,
   fill,
   foldEngines,
@@ -19,9 +21,12 @@ import {
   hasWorkingCompressor,
   heatDamage,
   jumpDriveOf,
+  penroseGain,
   phasedJumpDestination,
 } from '@dangerous-inclinations/engine'
 import { usePlan } from '../../../context/PlanContext'
+import { useGame } from '../../../context/GameContext'
+import { EVENT_CARDS } from '../../../text/eventCards'
 import { FONT_MONO } from '../../../theme'
 import { TABLE } from '../../../design/tokens'
 import { placeLabel } from '../../../utils/route'
@@ -192,9 +197,70 @@ function FoldOptions({ to }: { to: Position | null }) {
   )
 }
 
-/** Coast, burn, jump or fold: exactly one a turn, and the choices each one has. */
+/**
+ * A crossing's one choice is made by where the move starts, so this only
+ * says where it comes out and what it costs.
+ */
+function CrossOptions() {
+  const plan = usePlan()
+  const to = plan.crossTarget
+  const engines = crossingEngines()
+  const line = { color: TABLE.inkSoft, lineHeight: 1.3 } as const
+  return (
+    <Box
+      data-testid="cross-options"
+      sx={{ display: 'flex', flexDirection: 'column', gap: 0.4, minWidth: 0 }}
+    >
+      {to && (
+        <Typography
+          data-testid="cross-landing"
+          sx={{ fontFamily: FONT_MONO, fontSize: '0.8rem', fontWeight: 700, color: TABLE.ink }}
+          noWrap
+        >
+          {fill(T.crossTo, { place: placeLabel(to), facing: plan.moveFrom.facing })}
+        </Typography>
+      )}
+      <Typography variant="caption" sx={line}>
+        {fill(T.crossCost, {
+          engines,
+          fuel: crossingFuel({ subsystems: plan.pendingSubsystems }),
+        })}
+      </Typography>
+    </Box>
+  )
+}
+
+/**
+ * What the card in force does where the plan ends, paid at the check (RULES
+ * §Events): the preview's answer, asked of the engine.
+ */
+function HazardNote() {
+  const plan = usePlan()
+  const hazard = plan.hazard
+  if (!hazard) return null
+  const name = EVENT_CARDS.cards[hazard.kind].name
+  return (
+    <Typography
+      variant="caption"
+      data-testid="hazard-note"
+      sx={{ color: TABLE.danger, lineHeight: 1.3 }}
+    >
+      {hazard.kind === 'tidal_disruption'
+        ? fill(T.hazard.hit, {
+            name,
+            damage: hazard.heat + hazard.hull,
+            heat: hazard.heat,
+            hull: hazard.hull,
+          })
+        : fill(T.hazard.heat, { name, heat: hazard.heat })}
+    </Typography>
+  )
+}
+
+/** Coast, burn, jump, fold or cross: exactly one a turn, and the choices each one has. */
 export function MoveControls() {
   const plan = usePlan()
+  const { view } = useGame()
   const disabled = plan.disabled
   const move = plan.moveStep.move
   const compressor = hasWorkingCompressor({ ...plan.me.ship, subsystems: plan.pendingSubsystems })
@@ -224,6 +290,22 @@ export function MoveControls() {
   /** The fold is offered only to a ship carrying a working jump drive. */
   const drive = jumpDriveOf(plan.me.ship)
   const canFold = Boolean(drive && !drive.isBroken)
+  /** The crossing is offered only while a wormhole is open. */
+  const canCross = view.openWormholes.length > 0
+  /** A burn outward in a Penrose window gives its fuel instead of costing it. */
+  const penrose =
+    move.kind === 'burn'
+      ? penroseGain(
+          view.eventSlots.now,
+          {
+            ...plan.moveFrom.position,
+            facing: plan.moveFrom.facing,
+            reactionMass: plan.me.ship.reactionMass,
+          },
+          move.intensity,
+          move.adjustment
+        )
+      : null
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 0 }}>
@@ -280,6 +362,17 @@ export function MoveControls() {
               if (move.kind !== 'fold') plan.setMove({ kind: 'fold', to: null })
               plan.setPicking({ kind: 'fold' })
             }}
+          />
+        )}
+        {canCross && (
+          <Segment
+            label={T.cross}
+            title={plan.crossReady.ok ? T.crossTip : plan.crossReady.reason}
+            selected={move.kind === 'cross'}
+            icon="engines"
+            disabled={disabled || !plan.crossReady.ok}
+            // A crossing is made facing prograde, as a jump is: a rotation goes in first.
+            onClick={() => plan.applyMove({ kind: 'cross' }, 'prograde')}
           />
         )}
       </SegmentedRow>
@@ -340,6 +433,11 @@ export function MoveControls() {
               fuel: calculateBurnMassCost(BURN_COSTS[move.intensity].mass, move.adjustment),
             })}
           </Typography>
+          {penrose !== null && (
+            <Typography variant="caption" sx={{ color: TABLE.fuel, lineHeight: 1.3 }}>
+              {penrose > 0 ? fill(T.penrose, { fuel: penrose }) : T.penroseFull}
+            </Typography>
+          )}
           <PhaseSlider
             value={move.adjustment}
             range={plan.adjustmentRange}
@@ -350,6 +448,7 @@ export function MoveControls() {
       )}
 
       {move.kind === 'fold' && <FoldOptions to={move.to} />}
+      {move.kind === 'cross' && <CrossOptions />}
 
       {move.kind === 'jump' && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 0 }}>
@@ -395,6 +494,7 @@ export function MoveControls() {
           </Typography>
         </Box>
       )}
+      <HazardNote />
     </Box>
   )
 }

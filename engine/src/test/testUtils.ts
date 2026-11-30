@@ -14,6 +14,7 @@ import type {
   Facing,
   FireWeaponAction,
   FoldAction,
+  CrossAction,
   GameState,
   Missile,
   Player,
@@ -34,6 +35,8 @@ import type {
 import { OPENING_ROUNDS, DEFAULT_LOADOUT, FIRST_TURN } from '../models/game.ts'
 import type { Subsystem, SubsystemId, SubsystemType } from '../models/subsystems.ts'
 import type { GameEvent, GameEventType } from '../models/events.ts'
+import { EVENT_DECK, type EventCard, type EventKind } from '../models/eventDeck.ts'
+import { createEventDeck, openAfter } from '../game/eventDeck.ts'
 import type {
   SurveyMission,
   DeliverCargoMission,
@@ -273,9 +276,43 @@ export function makeGameState(players: Player[], overrides: Partial<GameState> =
     stations: createInitialStations(),
     phase: 'active',
     pointsToWin: DEFAULT_POINTS_TO_WIN,
+    // A hand-built table plays without the event deck unless a test deals
+    // one in (`withEventNow`), so no other test meets a hazard by chance.
+    events: false,
+    ...createEventDeck(0),
+    openWormholes: [],
     ...testDeterminismDefaults(),
     ...overrides,
   }
+}
+
+/** The first card of `kind` in print order, or the card with this id. */
+export function eventCardOf(kind: EventKind | number): EventCard {
+  return typeof kind === 'number' ? EVENT_DECK[kind] : EVENT_DECK.find(c => c.kind === kind)!
+}
+
+/**
+ * `state` with the event card `kind` (or the card with this id) in force, the
+ * deck on, as if it had just reached Now: a Wormhole's pair is open, a
+ * Collapse has closed them all.
+ */
+export function withEventNow(state: GameState, kind: EventKind | number): GameState {
+  const card = eventCardOf(kind)
+  return {
+    ...state,
+    events: true,
+    eventDeck: {
+      ...state.eventDeck,
+      draw: state.eventDeck.draw.filter(id => id !== card.id),
+      now: card.id,
+    },
+    openWormholes: openAfter(state.openWormholes, card),
+  }
+}
+
+/** `state` with the deck on and these Wormhole cards' pairs open (they stay so until a Collapse). */
+export function withWormholesOpen(state: GameState, cardIds: number[]): GameState {
+  return { ...state, events: true, openWormholes: [...cardIds].sort((a, b) => a - b) }
 }
 
 /** Two players on BH ring 3, sectors 0 and 12, player "p1" active. */
@@ -660,6 +697,12 @@ export const fold = (sequence: number, to: Position): Draft<FoldAction> => ({
   type: 'fold',
   sequence,
   data: { wellId: to.wellId, ring: to.ring, sector: to.sector },
+})
+/** A wormhole crossing from the mouth the ship is on. */
+export const cross = (sequence: number): Draft<CrossAction> => ({
+  type: 'cross',
+  sequence,
+  data: {},
 })
 /** Name the tile a cold ship's crew will fix (no sequence: it is not tactical). */
 export const repair = (subsystemId: SubsystemId): Draft<RepairAction> => ({

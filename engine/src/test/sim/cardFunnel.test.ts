@@ -114,6 +114,7 @@ function run(
     finalState,
     turnsPlayed: turns.length,
     endReason: 'victory',
+    eventsNow: [],
     turns: turns.map((t, i) => ({
       turnNumber: i + 1,
       playerId: 'p1',

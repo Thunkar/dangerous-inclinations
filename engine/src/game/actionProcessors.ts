@@ -18,6 +18,7 @@ import type {
   FireWeaponAction,
   WellTransferAction,
   FoldAction,
+  CrossAction,
   TacticalAction,
   Player,
   EscortMarkAction,
@@ -28,6 +29,8 @@ import type {
 } from '../models/game.ts'
 import { MOVE_ACTION_TYPES, isTacticalAction } from '../models/game.ts'
 import { applyFold } from './fold.ts'
+import { applyCrossing, crossingExit } from './wormhole.ts'
+import { nowCard, openWormholeCards, penroseGain, shieldsDown } from './eventDeck.ts'
 import type { EventDraft } from '../models/events.ts'
 import { getSubsystemConfig, type WeaponType } from '../models/subsystems.ts'
 import { BURN_COSTS, WELL_TRANSFER_COSTS, calculateJumpMassCost } from '../models/rings.ts'
@@ -201,6 +204,8 @@ function stepFor(a: TacticalAction, turn: TurnContext): (s: GameState) => Step {
       return s => processWellTransfer(s, a)
     case 'fold':
       return s => processFold(s, a)
+    case 'cross':
+      return s => processCross(s, a)
     case 'fire_weapon':
       return s => processFireWeapon(s, a)
     case 'scan':
@@ -318,12 +323,23 @@ function processBurn(state: GameState, action: BurnAction): Step {
   const before = positionOf(state.players.find(p => p.id === action.playerId)!.ship)
   let massSpent = 0
   let heat = 0
+  // A Penrose window gives the burn's fuel instead of taking it (RULES §Events).
+  let gained: number | null = null
   const next = withPlayer(state, action.playerId, p => {
     const drifted = applyOrbitalMovement(p.ship)
     const burned = applyBurn(drifted, action.data.burnIntensity, action.data.sectorAdjustment)
     massSpent = burned.massSpent
+    gained = penroseGain(
+      nowCard(state),
+      p.ship,
+      action.data.burnIntensity,
+      action.data.sectorAdjustment
+    )
+    const fueled =
+      gained === null ? burned.ship : { ...burned.ship, reactionMass: p.ship.reactionMass + gained }
+    if (gained !== null) massSpent = 0
     const used = useSubsystem(
-      burned.ship,
+      fueled,
       p.id,
       'engines',
       'fired',
@@ -343,6 +359,8 @@ function processBurn(state: GameState, action: BurnAction): Step {
     massSpent,
     heat,
   })
+  if (gained !== null)
+    events.push({ type: 'penrose_fuel', playerId: action.playerId, amount: gained })
   return { state: next, events }
 }
 
@@ -412,6 +430,26 @@ function processFold(state: GameState, action: FoldAction): Step {
     engineHeat: done.engineHeat,
   })
   events.push(...done.events)
+  return { state: next, events }
+}
+
+/** A wormhole crossing (validated): mouth to mouth, for its fuel and the engines' cubes. */
+function processCross(state: GameState, action: CrossAction): Step {
+  const events: EventDraft[] = []
+  const player = state.players.find(p => p.id === action.playerId)!
+  // Validated: the ship is on a mouth of an open wormhole.
+  const to = crossingExit(openWormholeCards(state), positionOf(player.ship))!
+  const crossed = applyCrossing(player.ship, player.id, to)
+  const next = withPlayer(state, action.playerId, p => ({ ...p, ship: crossed.ship }))
+  events.push({
+    type: 'crossed',
+    playerId: action.playerId,
+    from: crossed.from,
+    to,
+    massSpent: crossed.massSpent,
+    heat: crossed.heat,
+  })
+  events.push(...crossed.events)
   return { state: next, events }
 }
 
@@ -543,6 +581,7 @@ function processFireWeapon(state: GameState, action: FireWeaponAction): Step {
     const [roll, rolled] = rollD10(working)
     working = rolled
     const stats = config.weaponStats!
+    const stormed = shieldsDown(nowCard(working), target.ship)
     const outcome = resolveAttack(
       target.ship,
       target.id,
@@ -555,6 +594,7 @@ function processFireWeapon(state: GameState, action: FireWeaponAction): Step {
         ignoresShields: stats.ignoresShields === true,
         shieldPointsPerEnergy: stats.shieldPointsPerEnergy,
         disrupts: stats.disrupts === true,
+        shieldsDown: stormed,
       }
     )
     players[targetIndex] = { ...target, ship: outcome.ship }
@@ -570,6 +610,7 @@ function processFireWeapon(state: GameState, action: FireWeaponAction): Step {
       absorbed: outcome.hitResult.absorbed,
       targetHullAfter: outcome.ship.hitPoints,
       ...(outcome.hitResult.blocked ? { blocked: true as const } : {}),
+      ...(stormed ? { stormed: true as const } : {}),
     })
     events.push(...outcome.events)
     if (isDestroyed(outcome.ship) && !isDestroyed(target.ship)) {

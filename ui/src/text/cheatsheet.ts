@@ -81,15 +81,27 @@ export const CHEATSHEET = {
   turn: {
     kicker: 'In game',
     title: 'Your turn',
-    lede: 'You choose the order of your actions. The rest of the turn is fixed.',
-    /** Over the first step, the third, and the round's step. */
+    lede: 'Seven steps, then the environmental turn once a round. You choose the order of your actions. The rest is fixed.',
+    /** Over the first step, the third, and the environmental turn's steps. */
     respawnNote: 'If destroyed',
     actionsNote: 'Any order',
-    roundEndNote: 'Once a round',
+    roundEndNote: 'Environmental turn',
     quiet: {
       numeral: 'R1',
       title: 'Round one is quiet',
       text: '{quietTurn}',
+    },
+    /** The event deck, under the steps: the two slots and what a card does. */
+    events: {
+      title: 'The event deck',
+      /** Over the two sample cards. */
+      slots: { coming: 'Coming · next round', now: 'Now · this round' },
+      points: [
+        '<b>Now</b> is in force for the whole round. <b>Coming</b> is in force next round, so everyone sees it a round ahead.',
+        'In the environmental turn, after the stations and wrecks move, discard Now, move Coming to Now and draw a new Coming. The first Now is in force in round {firstNow}.',
+        "The card's map shows where it lands. A <b>hazard</b> hits a ship whose own turn ends on its red cells, at its heat check. A moored ship and a ship on its first turn back are safe.",
+        'A <b>field</b> changes a rule in its well. A <b>window</b> opens a way: a Wormhole opens two mouths that stay open until a Collapse, and from a mouth, facing prograde, your move may cross to the other.',
+      ],
     },
   },
 

@@ -111,6 +111,19 @@ export const ACTIONS = {
     },
     foldCost: 'Drive {drive}, engines {engines} · {fuel} fuel · no drift · +{heat} heat',
     foldOverheat: '{damage} hull damage at your check.',
+    /** The Wormhole's crossing, offered while one is open (RULES §Events). */
+    cross: 'Cross',
+    crossTip: 'Wormhole: cross from this mouth to the same sector of the other, facing prograde.',
+    crossTo: 'comes out {place} · {facing}',
+    crossCost: 'Engines {engines} · {fuel} fuel · no drift · +{engines} heat',
+    /** A burn outward in a Penrose window: its fuel comes aboard instead of going out. */
+    penrose: 'Penrose window: this burn gives you {fuel} fuel.',
+    penroseFull: 'Penrose window: this burn costs no fuel.',
+    /** The card in force where the plan ends, paid at the check. */
+    hazard: {
+      heat: '{name} here: +{heat} heat at your check.',
+      hit: '{name} here: {damage} damage at your check, {heat} absorbed as heat, {hull} to the hull.',
+    },
   },
 
   routePlanner: {
@@ -300,6 +313,7 @@ export const ACTIONS = {
       jump: 'Jump to {well}',
       fold: 'Fold to {place}',
       foldUnpicked: 'Fold',
+      cross: 'Cross the wormhole to {place}',
       fire: 'Fire {slot}{count}{target}',
       fireCount: ' ×{count}',
       fireTarget: ' at {name}',

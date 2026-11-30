@@ -8,7 +8,7 @@
  * opens it over the board and it goes away again, so the rules never cost the
  * table any width.
  */
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Box, Button, Dialog, DialogContent, IconButton, Tooltip, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import MenuBookIcon from '@mui/icons-material/MenuBook'
@@ -48,7 +48,7 @@ import { FONT_DISPLAY } from '../../design/press'
 import { useGame } from '../../context/GameContext'
 // The turn is stated once. The cheatsheet reads the same list, so the two
 // cannot disagree about what order a turn runs in.
-import { QUIET_TURN, TURN_STEPS } from '../../site/turn'
+import { ENVIRONMENTAL_TURN, QUIET_TURN, TURN_STEPS } from '../../site/turn'
 import {
   BASE_CRIT,
   FULL_SHIELD,
@@ -184,26 +184,36 @@ function RulesCard({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Heading>{T.turn.title}</Heading>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {TURN_STEPS.map((step, index) => (
-            <Box key={step.title} sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
-              <Typography
-                sx={{
-                  fontFamily: FONT_DISPLAY,
-                  fontWeight: 700,
-                  fontSize: '0.95rem',
-                  color: TABLE.accent,
-                  width: 14,
-                  flexShrink: 0,
-                }}
-              >
-                {index + 1}
-              </Typography>
-              <Typography sx={{ fontSize: '0.875rem', color: TABLE.inkSoft, lineHeight: 1.35 }}>
-                <Box component="strong" sx={{ color: TABLE.ink }}>
-                  {rich(T.turn.step, { title: step.title })}
-                </Box>{' '}
-                {step.blurb}
-              </Typography>
-            </Box>
+            <Fragment key={step.title}>
+              {step.roundEnd && !TURN_STEPS[index - 1]?.roundEnd && (
+                <Typography sx={{ fontSize: '0.875rem', color: TABLE.inkSoft, lineHeight: 1.35 }}>
+                  <Box component="strong" sx={{ color: TABLE.ink }}>
+                    {ENVIRONMENTAL_TURN.title}.
+                  </Box>{' '}
+                  {ENVIRONMENTAL_TURN.blurb}
+                </Typography>
+              )}
+              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+                <Typography
+                  sx={{
+                    fontFamily: FONT_DISPLAY,
+                    fontWeight: 700,
+                    fontSize: '0.95rem',
+                    color: TABLE.accent,
+                    width: 14,
+                    flexShrink: 0,
+                  }}
+                >
+                  {index + 1}
+                </Typography>
+                <Typography sx={{ fontSize: '0.875rem', color: TABLE.inkSoft, lineHeight: 1.35 }}>
+                  <Box component="strong" sx={{ color: TABLE.ink }}>
+                    {rich(T.turn.step, { title: step.title })}
+                  </Box>{' '}
+                  {step.blurb}
+                </Typography>
+              </Box>
+            </Fragment>
           ))}
         </Box>
         <Typography sx={{ fontSize: '0.875rem', color: TABLE.inkSoft, lineHeight: 1.35, mt: 0.75 }}>

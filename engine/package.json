@@ -15,9 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
-    "sim": "node --experimental-transform-types --no-warnings src/sim/cli.ts",
-    "balance": "node --experimental-transform-types --no-warnings src/sim/balance.ts",
-    "bench": "node --experimental-transform-types --no-warnings src/sim/benchmark.ts"
+    "measure": "node --experimental-transform-types --no-warnings src/sim/measure/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^24.6.0",

@@ -3,6 +3,7 @@
  * mission cards' title and rule, whose words live in `text/missionCards.ts`.
  */
 import type { GameEvent } from '../models/events.ts'
+import type { EventKind } from '../models/eventDeck.ts'
 import type { Mission, MissionRequirement, SaleKind } from '../models/missions.ts'
 import { SCAN_SECTOR_RANGE, SURVEY_RING, TANKER_FUEL } from '../models/missions.ts'
 import type { Position } from '../models/game.ts'
@@ -13,6 +14,19 @@ import { MISSION_CARDS } from '../text/missionCards.ts'
 import { fill } from '../utils/fill.ts'
 
 type NameResolver = (playerId: string) => string
+
+/** An event card's name, as the log and an agent's digest say it (the printed words are the UI's). */
+export const EVENT_NAMES: Record<EventKind, string> = {
+  gamma_ray_burst: 'Gamma-ray burst',
+  tidal_disruption: 'Tidal disruption',
+  radiation_belt: 'Radiation belt',
+  magnetic_storm: 'Magnetic storm',
+  wormhole: 'Wormhole',
+  wormhole_collapse: 'Collapse',
+  penrose_window: 'Penrose window',
+  derelict: 'Derelict',
+  quiet_sky: 'Quiet sky',
+}
 
 /** What a station bought, as the log says it. */
 const SOLD: Record<SaleKind, string> = {
@@ -126,6 +140,10 @@ export function describeEvent(e: GameEvent, name: NameResolver): string {
       return `${name(e.playerId)} makes a ${e.intensity} burn to ${pos(e.to)} (-${e.massSpent} fuel)${heat(e.heat)}`
     case 'folded':
       return `${name(e.playerId)} folds to ${pos(e.to)}${e.massSpent ? ` (-${e.massSpent} fuel)` : ''}${heat(e.heat)}`
+    case 'crossed':
+      return `${name(e.playerId)} crosses the wormhole to ${pos(e.to)} (-${e.massSpent} fuel)${heat(e.heat)}`
+    case 'penrose_fuel':
+      return `${name(e.playerId)} takes ${e.amount} fuel from the Penrose window`
     case 'jumped': {
       const phased = e.sectorAdjustment
         ? `, phased ${e.sectorAdjustment > 0 ? '+' : ''}${e.sectorAdjustment} in the arc`
@@ -173,7 +191,7 @@ export function describeEvent(e: GameEvent, name: NameResolver): string {
     case 'ship_destroyed':
       return e.killerId
         ? `${name(e.victimId)} is destroyed by ${name(e.killerId)}`
-        : `${name(e.victimId)} is destroyed by heat`
+        : `${name(e.victimId)} is destroyed by ${e.cause === 'hazard' ? 'the event in force' : 'heat'}`
     case 'heat_check':
       return e.damage > 0
         ? `${name(e.playerId)} redlines at ${e.heat} heat: ${e.damage} hull, dissipates ${e.dissipated}, carries ${e.carried}`
@@ -227,8 +245,28 @@ export function describeEvent(e: GameEvent, name: NameResolver): string {
     case 'stations_moved': {
       const carrying = e.riders.length > 0 ? `, carrying ${e.riders.map(name).join(', ')}` : ''
       const wrecks = e.wrecks.length > 0 ? `; ${e.wrecks.length} wreck(s) drift` : ''
-      return `Stations advance in their orbits${carrying}${wrecks}`
+      return `Environmental turn: stations advance in their orbits${carrying}${wrecks}`
     }
+    case 'event_drawn':
+      return `Coming next round: ${EVENT_NAMES[e.kind]}`
+    case 'event_now':
+      return e.kind
+        ? `Now in force: ${EVENT_NAMES[e.kind]}${e.kind === 'wormhole' ? ' (its mouths stay open until a Collapse)' : ''}`
+        : 'No event in force this round'
+    case 'event_deck_reshuffled':
+      return `The event discard (${e.cards} cards) is shuffled into a new deck`
+    case 'hazard_hit': {
+      const took = [e.heat > 0 ? `${e.heat} heat` : '', e.toHull > 0 ? `${e.toHull} hull` : '']
+        .filter(Boolean)
+        .join(' and ')
+      return `${name(e.playerId)} ends its turn in the ${EVENT_NAMES[e.kind]} at ${pos(e.at)}: ${took || 'nothing gets through'}`
+    }
+    case 'wormholes_collapsed':
+      return e.closed.length === 1
+        ? 'The open wormhole closes'
+        : `${e.closed.length} wormholes close`
+    case 'derelict_appeared':
+      return `A derelict appears at ${pos(e.at)}`
     case 'deployed':
       return `${name(e.playerId)} deploys at ${pos(e.position)}`
     case 'final_round':

@@ -33,11 +33,7 @@
       "persistent": true,
       "dependsOn": ["^build"]
     },
-    "sim": {
-      "dependsOn": ["^build"],
-      "cache": false
-    },
-    "bench": {
+    "measure": {
       "dependsOn": ["^build"],
       "cache": false
     }

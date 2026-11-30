@@ -22,6 +22,7 @@
  */
 import type {
   BurnIntensity,
+  EventKind,
   Facing,
   GameView,
   Player,
@@ -42,9 +43,12 @@ import {
   SCAN_SECTOR_RANGE,
   SELL_NOTHING,
   WELL_TRANSFER_COSTS,
+  applyHazard,
   canBeTargeted,
   canSurvey,
   coldAtCheck,
+  crossingEngines,
+  crossingExit,
   isTouchable,
   canEngage,
   canFireFrom,
@@ -94,6 +98,12 @@ export type MoveChoice =
    * rotation.
    */
   | { kind: 'fold'; to: Position | null }
+  /**
+   * A wormhole crossing (RULES §Events, Wormhole), while one is Now: from a
+   * mouth to the same sector of the other. Where it lands is fixed by where
+   * the move starts, so it names nothing.
+   */
+  | { kind: 'cross' }
 
 export type PlanStep =
   | { id: string; kind: 'rotate' }
@@ -228,7 +238,9 @@ function drawsFor(player: Player, steps: readonly PlanStep[]): Record<SubsystemI
           const drive = jumpDriveOf(player.ship)
           if (drive) take(drive.id, drawFor('jump_drive'))
           take('engines', drawFor('engines', foldEngines()))
-        } else if (step.move.scoop) take('scoop', drawFor('scoop'))
+        } else if (step.move.kind === 'cross')
+          take('engines', drawFor('engines', crossingEngines()))
+        else if (step.move.scoop) take('scoop', drawFor('scoop'))
         break
       case 'fire': {
         const weapon = player.ship.subsystems.find(s => s.id === step.subsystemId)
@@ -292,6 +304,7 @@ function stepAction(me: Player, step: PlanStep, facing: Facing, sequence: number
           // An unpicked fold is walked off the board, so it is refused for that alone.
           data: step.move.to ?? UNPICKED_FOLD,
         }
+      if (step.move.kind === 'cross') return { playerId, type: 'cross', sequence, data: {} }
       return step.move.kind === 'coast'
         ? { playerId, type: 'coast', sequence, data: { activateScoop: step.move.scoop } }
         : step.move.kind === 'burn'
@@ -581,8 +594,8 @@ export function withRotation(
 /**
  * Whether each control would make a turn the engine takes, so one it would
  * refuse is not offered: the plan is walked with the rotation put in, or
- * with each move in place of the one planned (a jump with its rotation to
- * prograde, as its button puts it in), and the first refusal at that step is
+ * with each move in place of the one planned (a jump or a crossing with its
+ * rotation to prograde, as its button puts it in), and the first refusal at that step is
  * the reason. Fuel is the tank as the plan reaches the move.
  */
 export function moveReadiness(
@@ -595,6 +608,7 @@ export function moveReadiness(
   burnReady: Record<BurnIntensity, MoveReadiness>
   jumpReady: MoveReadiness
   foldReady: MoveReadiness
+  crossReady: MoveReadiness
 } {
   const newId = () => 'readiness'
   /** The first refusal at a step of this kind, walked with `plan`. */
@@ -654,7 +668,51 @@ export function moveReadiness(
   const firstLanding = moveFrom ? foldTargets(view, me, moveFrom.position)[0] : undefined
   const foldTo = (planned?.kind === 'fold' ? planned.to : null) ?? firstLanding ?? null
   const foldReady = readiness(withMove({ kind: 'fold', to: foldTo }), ['move'])
-  return { rotateReady, burnReady, jumpReady, foldReady }
+  // A crossing is made facing prograde, as a jump is: its rotation goes in first.
+  const crossReady = readiness(
+    withRotation(withMove({ kind: 'cross' }), me.ship.facing !== 'prograde', newId),
+    ['move', 'rotate']
+  )
+  return { rotateReady, burnReady, jumpReady, foldReady, crossReady }
+}
+
+/**
+ * Where a crossing from `from` comes out, as the referee reads it
+ * (`crossingExit`), or null when no wormhole is open or `from` is on none of
+ * the open mouths.
+ */
+export function crossTarget(view: GameView, from: Position): Position | null {
+  return crossingExit(view.openWormholes, from)
+}
+
+/** What the card in force does to the ship where its turn ends, at its heat check. */
+export interface HazardPreview {
+  kind: EventKind
+  /** Put on the track before the check: a burst's or a belt's, or what shields absorb. */
+  heat: number
+  /** Taken off the hull: what shields did not absorb. */
+  hull: number
+}
+
+/**
+ * The hazard the plan ends on (RULES §Events), asked of the engine's own
+ * `applyHazard` with the ship where the plan leaves it: its loadout as the
+ * plan leaves it (shields absorb a Tidal disruption), untouched when it
+ * ends moored or on its first turn back, as the referee exempts it.
+ */
+function hazardFor(
+  view: GameView,
+  me: Player,
+  at: Position,
+  loadout: readonly Subsystem[]
+): HazardPreview | null {
+  if (isDestroyed(me.ship)) return null
+  const ship = { ...me.ship, ...at, subsystems: [...loadout] }
+  const exempt = me.recovering || isMooredAt(view.stations, at)
+  const hit = applyHazard(view.eventSlots.now, ship, me.id, exempt).events.find(
+    e => e.type === 'hazard_hit'
+  )
+  return hit?.type === 'hazard_hit' ? { kind: hit.kind, heat: hit.heat, hull: hit.toHull } : null
 }
 
 /**
@@ -933,6 +991,8 @@ export interface PlanPreview {
   salvageOffer: { wrecks: SalvageOption[]; kills: KillSalvageOption[] } | null
   markOffer: { carriers: MarkOption[]; markers: number } | null
   repairable: SubsystemId[]
+  /** The hazard in force where the plan ends, or null. */
+  hazard: HazardPreview | null
 }
 
 export function previewPlan(
@@ -990,6 +1050,7 @@ export function previewPlan(
       : salvageOfferFor(view, me, steps, stepStart, finalPosition),
     markOffer: markOfferFor(view, me, steps, stepStart, finalPosition),
     repairable: repairableFor(me, loadout),
+    hazard: hazardFor(view, me, finalPosition.position, loadout),
   }
 }
 

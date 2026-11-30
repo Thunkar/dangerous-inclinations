@@ -149,6 +149,18 @@ export const TABLE_TEXT = {
     none: 'No missions yet.',
   },
 
+  /** The event deck's two face-up slots beside the board (RULES §Events). */
+  events: {
+    title: 'Events',
+    /** Beside the folded title: the card in force. */
+    summary: 'now {name}',
+    slots: { now: 'Now · this round', coming: 'Coming · next round' },
+    /** A slot with no card yet: the deck turns at the end of every round. */
+    empty: 'No card yet',
+    /** Hover text on a slot: a click shows the printed card. */
+    read: 'Click to read the card',
+  },
+
   transport: {
     turn: '{count} turn',
     turns: '{count} turns',

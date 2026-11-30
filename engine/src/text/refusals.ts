@@ -21,7 +21,7 @@ export const REFUSALS = {
   unsequenced: 'Every action in the sequence needs its place in it ({count} without one)',
   duplicateSequence: 'Two actions share a place in the sequence',
   brokenSequence: 'The sequence runs 1, 2, 3 without a gap: expected {expected}, found {found}',
-  twoMoves: 'One move a turn: a coast, a burn, a jump or a fold',
+  twoMoves: 'One move a turn: a coast, a burn, a jump, a fold or a crossing',
   twoRepairs: 'One repair a turn',
   twoSales: 'One sale a visit',
   markTwice: 'Each Escort marker goes on a different ship: {name} is named twice',
@@ -37,6 +37,8 @@ export const REFUSALS = {
   wholeCubes: '{slot} is powered with a whole number of cubes',
   tooFewCubes: '{slot} needs at least {min} cubes to work',
   tooManyCubes: '{slot} holds at most {max} cubes',
+  stormShields:
+    "Magnetic storm: shields don't work in {well}'s well, so {slot} cannot be powered here",
 
   /** Rotating. */
   unknownFacing: 'A ship faces prograde or retrograde, not {facing}',
@@ -50,7 +52,9 @@ export const REFUSALS = {
   enginesBrokenBurn: 'Engines are broken: no burn',
   enginesBrokenJump: 'Engines are broken: no jump',
   enginesBrokenRecoil: 'Engines are broken: nothing to cancel the recoil with',
-  enginesUsed: 'The engines act once a turn: a burn, a jump or a recoil compensation, not two',
+  enginesBrokenCross: 'Engines are broken: no crossing',
+  enginesUsed:
+    'The engines act once a turn: a burn, a jump, a crossing or a recoil compensation, not two',
   wholePhasing: 'Phasing is a whole number of sectors',
   phasing: 'Phasing must be between {min} and +{max} from this ring',
   burnOffRings: 'A {intensity} burn {direction} from ring {ring} would leave the rings',
@@ -65,6 +69,10 @@ export const REFUSALS = {
   foldTooFar: 'A fold crosses one well at most: never from one planet to another',
   foldNowhere: 'A fold cannot land where the ship already is',
   foldFuel: 'Not enough fuel for the fold: {mass} needed, {fuel} in the tank by then',
+  crossNoWormhole: 'No wormhole is open: nothing to cross',
+  crossNotMouth: "A crossing starts on a sector of an open wormhole's mouths",
+  crossFacing: 'A crossing is made facing prograde, as a jump is (rotate first)',
+  crossFuel: 'Not enough fuel for the crossing: {mass} needed, {fuel} in the tank by then',
 
   /** A quiet turn: coast, burn or rotate only. */
   quietOpening: 'You can only coast, burn or rotate on your first turn',

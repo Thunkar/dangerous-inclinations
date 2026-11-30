@@ -155,7 +155,7 @@ export const CARD_CSS = `
 
 /* The printed pages of every print on the page (print/PrintPages.tsx):
    hidden on screen, and every card drawn to the millimetre, at scale 1, in print. */
-.di-sheets { display: none; --card-zoom: 1; --lo-zoom: 1; --mc-zoom: 1; --sx-zoom: 1; }
+.di-sheets { display: none; --card-zoom: 1; --lo-zoom: 1; --mc-zoom: 1; --sx-zoom: 1; --ev-zoom: 1; }
 .di-page {
   position: relative; width: ${SHEET_WIDTH_MM}mm; height: ${SHEET_HEIGHT_MM}mm;
   overflow: hidden; background: #fff;

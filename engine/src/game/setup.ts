@@ -10,6 +10,7 @@ import { DEFAULT_POINTS_TO_WIN } from '../models/missions.ts'
 import { Rng, createDeterminismFields } from '../utils/rng.ts'
 import { createInitialShipState } from './ship.ts'
 import { createInitialStations } from './stations.ts'
+import { createEventDeck } from './eventDeck.ts'
 import { dealMissionOffers, selectMissionsFromOffers } from './missions/missionDeck.ts'
 import { missionsMissingRequirements, validateLoadout } from './loadout.ts'
 import { describeMission, describeMissionRequirement } from './describe.ts'
@@ -48,6 +49,8 @@ export interface GameOptions {
    * whole number of 2 or more is accepted so the simulator can measure one.
    */
   pointsToWin?: number
+  /** Play with the round event deck (RULES §Events): on unless switched off. */
+  events?: boolean
 }
 
 /**
@@ -70,6 +73,9 @@ export function createGame(specs: PlayerSpec[], seed?: number, options?: GameOpt
   const rng = new Rng(determinism.rngState)
   const players = specs.map(createPlayer)
   const offers = dealMissionOffers(players, rng)
+  // The event deck shuffles on its own stream, so the deal and every die
+  // after it are the same with the deck on or off.
+  const { eventDeck, eventRngState } = createEventDeck(determinism.rngSeed)
 
   return {
     turn: 0,
@@ -83,6 +89,10 @@ export function createGame(specs: PlayerSpec[], seed?: number, options?: GameOpt
     rngState: rng.state,
     nextEntityId: determinism.nextEntityId,
     pointsToWin,
+    events: options?.events ?? true,
+    eventDeck,
+    openWormholes: [],
+    eventRngState,
   }
 }
 

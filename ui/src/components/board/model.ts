@@ -12,7 +12,10 @@
  */
 import { useCallback, useMemo } from 'react'
 import type {
+  EventCard,
+  EventKind,
   Facing,
+  GameView,
   Missile,
   MovementPlan,
   Position,
@@ -20,12 +23,15 @@ import type {
   Subsystem,
 } from '@dangerous-inclinations/engine'
 import {
+  crossingExit,
   fill,
   getJumpOptions,
+  hazardAt,
   getMissileStats,
   legalDeploymentsAgainst,
   placedShipPositions,
   projectMissilePath,
+  SECTORS_PER_RING,
   STARTING_HIT_POINTS,
   inDockingReach,
   samePosition,
@@ -45,6 +51,7 @@ import { BOARD_TEXT as BT } from '../../text/board'
 import { visualForPlayer, type ShipVisual } from '../../ships/visual'
 import { mooringSpot, type StationBerth } from '../../ships/station'
 import {
+  allWells,
   crowdOffset,
   facingAngle,
   positionPoint,
@@ -262,6 +269,90 @@ function missileTokens(
   })
 }
 
+/**
+ * Where a card on the board comes from (RULES §Events): one of the deck's two
+ * face-up slots, or a Wormhole whose mouths are open (they stay open after
+ * its card leaves Now, until a Collapse).
+ */
+export type EventSlot = 'now' | 'coming' | 'open'
+
+/**
+ * What an event card marks on the board, the way the table's printed
+ * markers mark it: Now in force and the open wormholes full, Coming a round
+ * ahead and drawn lighter so a player can plan round it. Every sector is the
+ * engine's answer.
+ */
+export interface EventMarks {
+  slot: EventSlot
+  cardId: number
+  kind: EventKind
+  /** Sectors where a ship ending its turn is hit (`hazardAt`): the red cells. */
+  hazard: Position[]
+  /** Sectors a crossing starts from (`crossingExit`): a wormhole's mouths, framed in red. */
+  mouths: Position[]
+  /** A card that takes a whole well, as its label at the well's hub. */
+  label: { wellId: string } | null
+  /** Where a Derelict's wreck comes down when the card reaches Now; null once it has. */
+  derelict: Position | null
+}
+
+/** The cards that take a whole well, and so lie on its hub as a label. */
+const WELL_LABELS: ReadonlySet<EventKind> = new Set([
+  'magnetic_storm',
+  'penrose_window',
+  'tidal_disruption',
+])
+
+/** Every sector of every ring of every well, out of the engine's wells. */
+function everyPosition(): Position[] {
+  return allWells().flatMap(well =>
+    well.rings.flatMap(ring =>
+      Array.from({ length: SECTORS_PER_RING }, (_, sector) => ({
+        wellId: well.id,
+        ring: ring.ring,
+        sector,
+      }))
+    )
+  )
+}
+
+/** One card's marks, each sector asked of the engine. */
+function marksOf(card: EventCard, slot: EventSlot, cells: readonly Position[]): EventMarks {
+  const place = card.place
+  return {
+    slot,
+    cardId: card.id,
+    kind: card.kind,
+    hazard: cells.filter(p => hazardAt(card, p) !== null),
+    mouths: cells.filter(p => crossingExit([card], p) !== null),
+    label: WELL_LABELS.has(card.kind) && place.kind === 'cells' ? { wellId: place.wellId } : null,
+    derelict:
+      slot === 'coming' && place.kind === 'wreck'
+        ? { wellId: place.wellId, ring: place.ring, sector: place.sector }
+        : null,
+  }
+}
+
+/**
+ * The board's marks for the open wormholes and the deck's two face-up slots,
+ * Now first. A Wormhole in a slot whose pair is already open is drawn once,
+ * as open.
+ */
+export function eventMarks(
+  slots: GameView['eventSlots'],
+  open: GameView['openWormholes']
+): EventMarks[] {
+  const cells = everyPosition()
+  const isOpen = (card: EventCard) => open.some(o => o.id === card.id)
+  return [
+    ...open.map(card => marksOf(card, 'open', cells)),
+    ...(['now', 'coming'] as const).flatMap(slot => {
+      const card = slots[slot]
+      return card && !isOpen(card) ? [marksOf(card, slot, cells)] : []
+    }),
+  ]
+}
+
 /** Sectors a click may pick, lit on both boards, and what the click does. */
 export interface SectorPick {
   positions: Position[]
@@ -276,8 +367,9 @@ export interface PlannedLeg {
 
 /**
  * The planned path in legs. `points` are where each step starts and where the
- * plan ends; the hop out of `chordAt` (a fold) is a chord of its own and the
- * rest are arcs, each with the sectors that repeat dropped.
+ * plan ends; the hop out of `chordAt` (a fold or a wormhole crossing) is a
+ * chord of its own and the rest are arcs, each with the sectors that repeat
+ * dropped.
  */
 export function plannedLegsOf(points: readonly Position[], chordAt: number): PlannedLeg[] {
   const legs: PlannedLeg[] = []
@@ -337,6 +429,8 @@ export interface BoardModel {
   deployment: SectorPick | null
   /** Non-null while a fold's sector is being picked: the sectors it may land on and what a click does. */
   foldPick: SectorPick | null
+  /** The event cards face-up beside the board, Now then Coming; empty without the deck. */
+  events: EventMarks[]
   /** True while a turn is being played back over the board. */
   animating: boolean
   /** Transient effects pushed by the animator; each carries `start` and `duration`. */
@@ -445,6 +539,7 @@ export function quietBoardModel(
     onPickTarget: null,
     deployment: null,
     foldPick: null,
+    events: [],
     animating: false,
     effects: [],
     ping: null,
@@ -589,8 +684,11 @@ export function useBoardModel({ onDeploy, deploymentEnabled }: BoardModelOptions
   const plannedLegs = useMemo<PlannedLeg[]>(() => {
     if (!plan || !plan.isMyTurn || overlay) return []
     const points = [...plan.stepStart.map(s => s.position), plan.finalPosition.position]
-    const foldAt = plan.steps.findIndex(s => s.kind === 'move' && s.move.kind === 'fold')
-    return plannedLegsOf(points, foldAt)
+    // A fold and a wormhole crossing ride no ring: each is a chord of its own.
+    const chordAt = plan.steps.findIndex(
+      s => s.kind === 'move' && (s.move.kind === 'fold' || s.move.kind === 'cross')
+    )
+    return plannedLegsOf(points, chordAt)
   }, [plan, overlay])
 
   const focusWeapon = useMemo<FocusWeapon | null>(() => {
@@ -688,6 +786,10 @@ export function useBoardModel({ onDeploy, deploymentEnabled }: BoardModelOptions
   )
   const onPickTarget = plan ? plan.pickTarget : null
   const route = routePlan && !overlay ? routePlan.route : null
+  const events = useMemo(
+    () => (view.events ? eventMarks(view.eventSlots, view.openWormholes) : []),
+    [view.events, view.eventSlots, view.openWormholes]
+  )
 
   return useMemo(
     () => ({
@@ -706,6 +808,7 @@ export function useBoardModel({ onDeploy, deploymentEnabled }: BoardModelOptions
       onPickTarget,
       deployment,
       foldPick,
+      events,
       animating: overlay !== null,
       effects,
       ping: pinged,
@@ -731,6 +834,7 @@ export function useBoardModel({ onDeploy, deploymentEnabled }: BoardModelOptions
       onPickTarget,
       deployment,
       foldPick,
+      events,
       overlay,
       effects,
       pinged,

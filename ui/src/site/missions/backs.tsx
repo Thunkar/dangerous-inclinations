@@ -26,14 +26,40 @@ import { LOADOUT_HEIGHT_MM, LOADOUT_WIDTH_MM } from '../loadouts/sheet'
 
 const B = MISSION_DECK.back
 
-type Ground = 'ink' | 'paper'
-
-const GROUND: Record<Ground, { bg: string; fg: string }> = {
-  ink: { bg: PRESS.ink, fg: PRESS.paper },
-  paper: { bg: PRESS.paper, fg: PRESS.ink },
+/** A back's inks: the ground, the rings, the wedge, the words on the wedge and the hole. */
+interface Look {
+  bg: string
+  fg: string
+  wedge: string
+  label: string
+  hole: string
 }
 
-const PILE_GROUND: Record<Pile, Ground> = { primary: 'ink', secondary: 'paper' }
+const INK: Look = {
+  bg: PRESS.ink,
+  fg: PRESS.paper,
+  wedge: PRESS.red,
+  label: PRESS.paper,
+  hole: PRESS.ink,
+}
+const PAPER: Look = {
+  bg: PRESS.paper,
+  fg: PRESS.ink,
+  wedge: PRESS.red,
+  label: PRESS.paper,
+  hole: PRESS.ink,
+}
+
+const PILE_LOOK: Record<Pile, Look> = { primary: INK, secondary: PAPER }
+
+/** The event deck's back: paper and ink lines, the wedge in violet with paper words. */
+const EVENT: Look = {
+  bg: PRESS.paper,
+  fg: PRESS.ink,
+  wedge: PRESS.violet,
+  label: PRESS.paper,
+  hole: PRESS.ink,
+}
 
 /** How far inside its edge a back keeps its wedge: as far as it may sit off its front. */
 const FRAME_MM = 3
@@ -48,7 +74,7 @@ export function Back({ pile, bleed = false }: { pile: Pile; bleed?: boolean }) {
   return (
     <CardBack
       className="di-mc-card di-mc-back"
-      ground={PILE_GROUND[pile]}
+      look={PILE_LOOK[pile]}
       label={fill(B[pile], { points: PILE_POINTS[pile] })}
       bleed={bleed}
     />
@@ -57,27 +83,34 @@ export function Back({ pile, bleed = false }: { pile: Pile; bleed?: boolean }) {
 
 /** The loadout cards' back: the ink ground, nothing on the wedge. */
 export function LoadoutBack({ bleed = false }: { bleed?: boolean }) {
-  return <CardBack className="di-lo-card" ground="ink" bleed={bleed} />
+  return <CardBack className="di-lo-card" look={INK} bleed={bleed} />
 }
 
 /**
- * A card's back on `ground`, `label` along the wedge if it has one; `className`
+ * The event deck's back: the same picture on paper with a violet wedge and
+ * the deck's name on it, so the deck never mixes with the missions.
+ */
+export function EventBack({ label, bleed = false }: { label: string; bleed?: boolean }) {
+  return <CardBack className="di-ev-card" look={EVENT} label={label} bleed={bleed} />
+}
+
+/**
+ * A card's back in `look`, `label` along the wedge if it has one; `className`
  * sizes it. With `bleed` it is drawn `BLEED_MM` larger on every side, over its
  * card's slot, the art staying where it was.
  */
 function CardBack({
   className,
-  ground,
+  look: g,
   label,
   bleed,
 }: {
   className: string
-  ground: Ground
+  look: Look
   label?: string
   bleed: boolean
 }) {
   const clip = useId()
-  const g = GROUND[ground]
   const out = bleed ? BLEED_MM : 0
   // The picture's units: the card is `width` across, so `k` of them to a millimetre.
   const width = 330
@@ -135,7 +168,7 @@ function CardBack({
           cx={cx}
           cy={cy}
           r={POSTER_HOLE_RADIUS}
-          fill={PRESS.ink}
+          fill={g.hole}
           clipPath={`url(#${CSS.escape(clip)})`}
         />
         {AROUND.flatMap(([dx, dy]) =>
@@ -152,7 +185,7 @@ function CardBack({
           ))
         )}
         <g clipPath={`url(#${CSS.escape(clip)})`}>
-          <PosterShapes line={g.fg} stamp={false} orbits={false} />
+          <PosterShapes line={g.fg} wedge={g.wedge} stamp={false} orbits={false} />
           {label && (
             <text
               transform={`translate(${cx + along * Math.cos(rad)} ${cy - along * Math.sin(rad)}) rotate(-${BAND_ANGLE})`}
@@ -162,7 +195,7 @@ function CardBack({
               fontWeight={700}
               fontSize={44}
               letterSpacing={1}
-              fill={PRESS.paper}
+              fill={g.label}
             >
               {label.toUpperCase()}
             </text>

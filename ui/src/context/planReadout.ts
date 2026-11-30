@@ -23,6 +23,7 @@ import {
 } from '@dangerous-inclinations/engine'
 import {
   criticalFrom as criticalFromPlan,
+  crossTarget as crossTargetOf,
   foldTargets as foldTargetsOf,
   moveReadiness,
   planActions,
@@ -60,7 +61,9 @@ export function usePlanReadout(
     [steps, defaultMove]
   )
 
-  const projectedHeat = heatAtCheck({ ...me.ship, subsystems: [...pendingSubsystems] })
+  // A hazard where the turn ends puts its heat on the track before the check (RULES §Events).
+  const projectedHeat =
+    heatAtCheck({ ...me.ship, subsystems: [...pendingSubsystems] }) + (preview.hazard?.heat ?? 0)
 
   const criticalFrom = useCallback(
     (step: PlanStep) => criticalFromPlan(me, preview.powers, steps, step),
@@ -109,7 +112,7 @@ export function usePlanReadout(
     () => getAdjustmentRange(ringVelocity(moveFrom.position.wellId, moveFrom.position.ring)),
     [moveFrom]
   )
-  const { rotateReady, burnReady, jumpReady, foldReady } = useMemo(
+  const { rotateReady, burnReady, jumpReady, foldReady, crossReady } = useMemo(
     () => moveReadiness(view, me, steps, preview.powers),
     [view, me, steps, preview.powers]
   )
@@ -119,6 +122,8 @@ export function usePlanReadout(
     () => foldTargetsOf(view, me, moveFrom.position),
     [view, me, moveFrom]
   )
+  /** Where a crossing from the move's start comes out, while a wormhole is open. */
+  const crossTarget = useMemo(() => crossTargetOf(view, moveFrom.position), [view, moveFrom])
 
   const { dockOffer } = preview
   const dockSale = !dockOffer
@@ -171,6 +176,8 @@ export function usePlanReadout(
     jumpReady,
     foldReady,
     foldTargets,
+    crossReady,
+    crossTarget,
     scoopGain,
     dockSale,
     seizeChoices,

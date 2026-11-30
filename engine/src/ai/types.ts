@@ -121,6 +121,12 @@ export interface Opponent {
    */
   shieldAbsorption: number
   /**
+   * In the well of a Magnetic storm in force (RULES §Events): their walls
+   * absorb nothing and stop no disruptor on this turn, so `shieldAbsorption`
+   * is 0.
+   */
+  stormed: boolean
+  /**
    * Threat estimate 0..1: known, powered weapons in range weigh fully,
    * face-down slots that could reach the bot weigh by their confidence.
    */
@@ -263,6 +269,14 @@ export interface ActionPlan {
    * times the same damage on a bystander.
    */
   denialValue: number
+  /**
+   * Hull the event card in force costs where the turn ends (RULES §Events):
+   * Tidal disruption's hit through the walls, or what a Magnetic storm's
+   * well lets the table's fire put through by the next turn.
+   */
+  eventHull: number
+  /** The turn ends on the cells of the hazard in force. */
+  onHazard: boolean
 }
 
 export interface PlanScores {

@@ -224,6 +224,7 @@ describe('a turn beat by beat', () => {
                   'burned',
                   'jumped',
                   'folded',
+                  'crossed',
                   'recoil',
                   'respawned',
                   'deployed',

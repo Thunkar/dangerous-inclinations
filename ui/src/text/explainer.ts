@@ -55,7 +55,8 @@ export const EXPLAINER = {
         { title: 'Dock', text: 'If you arrived at a station' },
         { title: 'Missions', text: 'Reveal what you completed' },
       ],
-      round: 'Once a round, after the last player: the stations and wrecks move.',
+      round:
+        'The environmental turn, after the last player: stations move, wrecks drift, the event deck turns.',
     },
     orbits: {
       n: '04',
@@ -222,7 +223,7 @@ export const EXPLAINER = {
     repair: 'Docked: full hull',
     sell: 'Sell one item: the Survey data. Gamma has bought once',
     card: 'Survey is done: flip it, +1 point',
-    stations: 'End of the round: the station moves {drift}, carrying the ship',
+    stations: 'Environmental turn: the station moves {drift}, carrying the ship',
   },
 
   /**

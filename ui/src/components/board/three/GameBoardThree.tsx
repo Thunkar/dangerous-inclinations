@@ -35,6 +35,7 @@ import { Lanes } from './scene/Lanes'
 import { Markers } from './scene/Markers'
 import { Missiles } from './scene/Missiles'
 import { Overlays } from './scene/Overlays'
+import { Events } from './scene/Events'
 import { Ships } from './scene/Ships'
 import { Wells } from './scene/Wells'
 import { Wrecks } from './scene/Wrecks'
@@ -194,6 +195,7 @@ function Board({
           <Lanes activeLaneIds={model.activeLaneIds} />
           <Markers stations={model.stations} homes={model.homes} />
           <Wrecks wrecks={model.wrecks} />
+          <Events events={model.events} />
           <Overlays model={model} />
           <Missiles missiles={model.missiles} previews={model.missilePreviews} />
           <Ships

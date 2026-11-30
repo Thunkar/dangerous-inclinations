@@ -56,9 +56,19 @@ const REPAIR_VALUE = 35
 const MOBILITY_REPAIR_VALUE = 90
 const MOBILITY: ReadonlySet<string> = new Set(['engines', 'rotation', 'scoop'])
 
+/**
+ * Points off for ending a turn on the hazard in force (RULES §Events), on top
+ * of its heat and hull, which are priced as any other: between two plans
+ * that do the same thing the one off the cells wins, even when the check
+ * would dissipate the heat.
+ */
+const HAZARD_SHY = 10
+
 function defense(plan: ActionPlan, situation: TacticalSituation): number {
   let score = 60
   score -= plan.heatDamage * 25
+  score -= plan.eventHull * 25
+  if (plan.onHazard) score -= HAZARD_SHY
   score -= plan.heatCarried * CARRIED_HEAT_PENALTY
   if (plan.repairs !== undefined)
     score += MOBILITY.has(plan.repairs) ? MOBILITY_REPAIR_VALUE : REPAIR_VALUE

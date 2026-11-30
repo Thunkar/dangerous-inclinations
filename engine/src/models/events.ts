@@ -15,6 +15,7 @@ import type { Position, Facing, BurnIntensity, Wreck } from './game.ts'
 import type { SubsystemId, SubsystemType, WeaponType } from './subsystems.ts'
 import type { CargoKind, Mission, SaleKind } from './missions.ts'
 import type { HitRollResult } from './weapons.ts'
+import type { EventKind } from './eventDeck.ts'
 
 interface Base {
   turn: number
@@ -94,6 +95,23 @@ export type GameEvent =
       engineHeat: number
     })
   | (Base & {
+      /** A wormhole crossing: mouth to mouth, the same ring and sector, facing (prograde) kept. */
+      type: 'crossed'
+      playerId: string
+      from: Position
+      to: Position
+      massSpent: number
+      /** The cubes the crossing put on the engines. */
+      heat: number
+    })
+  | (Base & {
+      /** A Penrose window: a burn outward from the inner rings gave fuel instead of costing it. */
+      type: 'penrose_fuel'
+      playerId: string
+      /** Fuel taken aboard: the burn's cost, capped at the tank. */
+      amount: number
+    })
+  | (Base & {
       type: 'jumped'
       playerId: string
       from: Position
@@ -132,6 +150,8 @@ export type GameEvent =
       targetHullAfter: number
       /** A disruptor hit that a powered shield stopped: nothing broke. */
       blocked?: true
+      /** A Magnetic storm was in force in the target's well: no shield took part (RULES §Events). */
+      stormed?: true
     })
   | (Base & {
       type: 'recoil'
@@ -190,7 +210,7 @@ export type GameEvent =
       type: 'ship_destroyed'
       victimId: string
       killerId?: string
-      cause: 'weapon' | 'missile' | 'heat'
+      cause: 'weapon' | 'missile' | 'heat' | 'hazard'
     })
   | (Base & {
       /** A cold ship's crew got outside and fixed one thing (RULES §Energy and Heat). */
@@ -347,6 +367,53 @@ export type GameEvent =
       playerId: string
       action: 'salvage'
       reason: 'no_wreck'
+    })
+  | (Base & {
+      /**
+       * The round event deck (RULES §Events): a card drawn into Coming. Public,
+       * as the slot is face-up.
+       */
+      type: 'event_drawn'
+      cardId: number
+      kind: EventKind
+    })
+  | (Base & {
+      /** Coming moved to Now, and the old Now (if any) went to the discard. */
+      type: 'event_now'
+      /** The card now in force, or null when Coming was empty (the first round). */
+      cardId: number | null
+      kind: EventKind | null
+      discarded: number | null
+    })
+  | (Base & {
+      /** The draw pile ran out and the discard was shuffled into it. */
+      type: 'event_deck_reshuffled'
+      cards: number
+    })
+  | (Base & {
+      /** A ship's turn ended on a hazard's cells: what it took at its heat check. */
+      type: 'hazard_hit'
+      playerId: string
+      cardId: number
+      kind: EventKind
+      at: Position
+      /** Put on the track before the check: a heat hazard's, or what shields absorbed. */
+      heat: number
+      /** Taken off the hull. */
+      toHull: number
+    })
+  | (Base & {
+      /** A Collapse reached Now: every open wormhole closed. */
+      type: 'wormholes_collapsed'
+      /** The Wormhole cards whose mouths closed, sorted. */
+      closed: number[]
+    })
+  | (Base & {
+      /** A Derelict reached Now: a wreck that belongs to nobody. */
+      type: 'derelict_appeared'
+      cardId: number
+      wreckId: string
+      at: Position
     })
   | (Base & { type: 'deployed'; playerId: string; position: Position })
   /** Someone reached the points needed; the round is played out (turnsLeft more seats act). */

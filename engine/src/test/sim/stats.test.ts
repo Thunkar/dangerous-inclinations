@@ -57,6 +57,7 @@ function cannedRun(): GameRunResult {
     finalState,
     turnsPlayed: 24,
     endReason: 'victory',
+    eventsNow: [],
     turns: [
       turn(3, 'p2', [completed(3, 'p2', survey, 1)]),
       // p1 tries Escorts of its own that never score: one back in hand when p2

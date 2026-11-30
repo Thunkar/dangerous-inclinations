@@ -12,6 +12,8 @@ import { BAND_ANGLE, PRESS } from '../design/press'
 import { POSTER_HOLE, POSTER_HOLE_RADIUS, POSTER_RINGS, POSTER_VIEWBOX } from './posterGeometry'
 
 interface ShapesProps {
+  /** The wedge's ink: the red, or paper on a back printed on red. */
+  wedge?: string
   /** The rings, the planet's orbit, the lane and the ship. Paper on an ink ground. */
   line?: string
   /** The stamp in the bottom right corner; the card backs leave it off. */
@@ -21,7 +23,12 @@ interface ShapesProps {
 }
 
 /** The picture's shapes, for an `<svg>` whose user units are the picture's. */
-export function PosterShapes({ line = PRESS.ink, stamp = true, orbits = true }: ShapesProps) {
+export function PosterShapes({
+  line = PRESS.ink,
+  wedge: wedgeInk = PRESS.red,
+  stamp = true,
+  orbits = true,
+}: ShapesProps) {
   const { x: cx, y: cy } = POSTER_HOLE
   const rings = POSTER_RINGS
   const rad = (deg: number) => (deg * Math.PI) / 180
@@ -50,7 +57,7 @@ export function PosterShapes({ line = PRESS.ink, stamp = true, orbits = true }: 
   return (
     <>
       {orbits && <circle cx={cx} cy={cy} r={POSTER_HOLE_RADIUS} fill={PRESS.ink} />}
-      <path d={wedge} fill={PRESS.red} />
+      <path d={wedge} fill={wedgeInk} />
       {orbits &&
         rings.map(r => (
           <circle key={r} cx={cx} cy={cy} r={r} fill="none" stroke={line} strokeWidth={3} />

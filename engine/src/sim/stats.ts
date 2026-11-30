@@ -9,6 +9,7 @@ import { SUBSYSTEM_CONFIGS, weaponSubsystemTypes } from '../models/subsystems.ts
 import { isPlanet } from '../models/gravityWells.ts'
 import type { GameRunResult } from './runGame.ts'
 import { cardTracksOf, type CardTrack } from './cardFunnel.ts'
+import { eventDeckStatsOf, type EventDeckStats } from './eventStats.ts'
 
 export interface PerPlayerStats {
   playerId: string
@@ -136,6 +137,8 @@ export interface PerGameStats {
   perPlayer: Record<string, PerPlayerStats>
   /** Every kept card followed from its first step (sim/cardFunnel.ts). */
   cardTracks: CardTrack[]
+  /** The event deck: what reached Now and what the table did with it (sim/eventStats.ts). */
+  eventDeck: EventDeckStats
 }
 
 /** The printed name of every card, as every page of the simulator writes it. */
@@ -278,6 +281,7 @@ export function computePerGameStats(run: GameRunResult): PerGameStats {
     keptByType,
     perPlayer,
     cardTracks: cardTracksOf(run),
+    eventDeck: eventDeckStatsOf(run),
   }
 }
 

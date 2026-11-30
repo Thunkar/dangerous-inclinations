@@ -17,6 +17,8 @@ import {
 import { getJumpAdjustmentRange, getJumpOptions, getMaxRing } from '../models/gravityWells.ts'
 import { driftPosition, positionOf, ringVelocity, wrapSector } from './geometry.ts'
 import { hasWorkingCompressor } from './ship.ts'
+import type { EventCard } from '../models/eventDeck.ts'
+import { penroseGain } from './eventDeck.ts'
 
 /**
  * One turn of drift. A moored ship (docked at a station) rides its station
@@ -128,6 +130,12 @@ export interface LegalBurn {
   adjustment: { min: number; max: number }
   /** Whether the ship must rotate first (one thruster cube, one heat). */
   needsRotation: boolean
+  /**
+   * A Penrose window in force pays this burn instead of charging it (RULES
+   * §Events): the tank gains `fuel` and its phasing, up to full, so even an
+   * empty tank may make it, phased as far as the ring allows.
+   */
+  penrose?: true
 }
 
 /** A jump the ship can make this turn from the departure arc it is in. */
@@ -153,7 +161,11 @@ export interface LegalJump {
  * other way needs working, unused thrusters to turn first, and every sector
  * of phasing is a fuel the tank must hold on top of the move's own.
  */
-export function legalMoves(ship: ShipState): { burns: LegalBurn[]; jumps: LegalJump[] } {
+export function legalMoves(
+  ship: ShipState,
+  /** The event card in force, which may open a burn the tank cannot pay for (a Penrose window). */
+  now: EventCard | null = null
+): { burns: LegalBurn[]; jumps: LegalJump[] } {
   const ready = (id: 'engines' | 'rotation') => {
     const sub = ship.subsystems.find(s => s.id === id)
     return sub !== undefined && !sub.isBroken && !sub.usedThisTurn
@@ -175,7 +187,10 @@ export function legalMoves(ship: ShipState): { burns: LegalBurn[]; jumps: LegalJ
     for (const intensity of BURN_INTENSITIES) {
       const cost = BURN_COSTS[intensity]
       const toRing = ringAfter({ ...ship, facing }, cost.rings)
-      const adjustment = payable(getAdjustmentRange(velocity), cost.mass)
+      const penrose = penroseGain(now, { ...ship, facing }, intensity, 0) !== null
+      const adjustment = penrose
+        ? getAdjustmentRange(velocity)
+        : payable(getAdjustmentRange(velocity), cost.mass)
       if (toRing === null || !adjustment) continue
       burns.push({
         intensity,
@@ -185,6 +200,7 @@ export function legalMoves(ship: ShipState): { burns: LegalBurn[]; jumps: LegalJ
         fuel: cost.mass,
         adjustment,
         needsRotation,
+        ...(penrose ? { penrose: true as const } : {}),
       })
     }
   }

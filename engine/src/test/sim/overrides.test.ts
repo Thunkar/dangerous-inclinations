@@ -206,7 +206,7 @@ describe('parseBotOverrides', () => {
   })
 })
 
-// One parser behind `yarn sim`, `yarn bench` and `yarn balance`.
+// One parser behind both modes of `yarn measure`.
 describe('parseOverrideFlag', () => {
   it.each<[string, Overrides]>([
     ['--tiles=laser.damage=3', { tiles: { laser: { damage: 3 } } }],

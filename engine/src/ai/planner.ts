@@ -80,9 +80,11 @@ import {
   movementFromPlan,
 } from './behaviors/positioning.ts'
 import type { MovementChoice } from './behaviors/positioning.ts'
-import { dockingAvoidance, planShipToTarget } from './movementPlanner/index.ts'
+import { planShipToTarget } from './movementPlanner/index.ts'
 import { turnSeizures } from './behaviors/piracy.ts'
 import { planEscape, planFold } from './behaviors/fold.ts'
+import { shieldsDown } from '../game/eventDeck.ts'
+import { dodgeMove, landingCost, penroseMove, routeTable } from './behaviors/events.ts'
 import type { Stay } from './behaviors/fold.ts'
 import type { SeizableItem } from '../game/piracy.ts'
 import { canSurvey } from '../game/survey.ts'
@@ -285,6 +287,13 @@ function buildCandidate(
     scoop = takeScoop(situation, budget, canScoop, scoop)
 
   const { powered, poweredHeat } = standingPower(situation, budget, shots)
+  // The event card in force where the turn ends (RULES §Events): a hazard's
+  // heat goes on this check, and its hull, or a storm's, is priced as damage.
+  const walls = status.shields.reduce(
+    (n, s) => n + (powered.get(s.id) ?? budget.targets.get(s.id) ?? 0),
+    0
+  )
+  const event = landingCost(situation, post, walls, budget.heatUsed + poweredHeat)
 
   const tactical = assembleTactical(situation, {
     powered,
@@ -326,7 +335,7 @@ function buildCandidate(
   ]
   const killsTarget = target !== null && hullOn(target) >= target.hull
   const scansForMission = scanChosen !== null && scanChosen.forMission
-  const heat = status.heat + budget.heatUsed + poweredHeat
+  const heat = status.heat + budget.heatUsed + poweredHeat + event.heat
 
   return {
     actions,
@@ -349,6 +358,8 @@ function buildCandidate(
       scansForMission ||
       killsTarget,
     denialValue: score.denialValue,
+    eventHull: event.hull,
+    onHazard: event.onHazard,
   }
 }
 
@@ -829,7 +840,9 @@ function standingPower(
    */
   const upWants: EnergyTargets = new Map()
   assignDefensiveEnergy(upWants, {
-    shields: status.shields,
+    // Power goes first, where the turn starts: a Magnetic storm there drains
+    // every shield, and powering one is refused (RULES §Events).
+    shields: shieldsDown(situation.view.eventSlots.now, status.position) ? [] : status.shields,
     racks: status.racks,
     sensors: status.sensors,
     derived: budget.targets,
@@ -963,6 +976,9 @@ function assembleTactical(
       })
       break
     }
+    case 'cross':
+      tactical.push({ type: 'cross', playerId: me.id, sequence: sequence++, data: {} })
+      break
   }
 
   if (facingPlan.post !== facingPlan.pre)
@@ -1171,6 +1187,8 @@ function coldRepairCandidate(situation: TacticalSituation): ActionPlan | null {
     massSpent: 0,
     completesStep: false,
     denialValue: 0,
+    eventHull: 0,
+    onHazard: false,
     repairs: target,
   }
 }
@@ -1195,7 +1213,11 @@ export function generateCandidates(
   const { ship, status, currentGoal } = situation
   const candidates: ActionPlan[] = []
 
-  const planned = currentGoal?.plan ? movementFromPlan(ship, status, currentGoal.plan) : null
+  const now = situation.view.eventSlots.now
+  const wormholes = situation.view.openWormholes
+  const planned = currentGoal?.plan
+    ? movementFromPlan(ship, status, currentGoal.plan, now, wormholes)
+    : null
   /**
    * A coast while moored holds the berth (the ship does not drift, it sits
    * where it is), so it cannot be a step toward a goal that is somewhere
@@ -1219,6 +1241,9 @@ export function generateCandidates(
     stayOf(situation, coastChoice(false)),
   ]
   const fold = planFold(situation) ?? planEscape(situation, stays, parameters.repairHullThreshold)
+  // A Penrose window on the way is the goal's move this turn, as a fold is:
+  // the burn fills the tank instead of emptying it (behaviors/events.ts).
+  const penrose = fold ? null : penroseMove(situation, goalMovement)
   if (fold) {
     const description =
       fold.kind === 'goal'
@@ -1233,11 +1258,32 @@ export function generateCandidates(
         true
       )
     )
+  } else if (penrose) {
+    candidates.push(
+      buildCandidate(
+        situation,
+        parameters,
+        penrose,
+        `Penrose burn${currentGoal ? ` for goal: ${currentGoal.description}` : ''}`,
+        true
+      )
+    )
   } else if (goalMovement && currentGoal) {
     candidates.push(
       buildCandidate(situation, parameters, goalMovement, `Goal: ${currentGoal.description}`, true)
     )
   }
+  // Every move the bot would make ends on the hazard in force: one that does not.
+  const dodge = fold
+    ? null
+    : dodgeMove(
+        situation,
+        stays.map(s => s.at)
+      )
+  if (dodge)
+    candidates.push(
+      buildCandidate(situation, parameters, dodge.move, 'Dodge the hazard', dodge.onTheWay)
+    )
 
   // Close on the most relevant enemy in this well when the goal is not already doing so.
   const readyWeapons = status.weapons.filter(isWeaponReady)
@@ -1277,9 +1323,9 @@ export function generateCandidates(
         weaponRangeTarget(readyWeapons, prey.position),
         ENGAGE_PLAN_TURNS,
         0,
-        dockingAvoidance(situation.view.stations, status.position)
+        routeTable(situation.view, situation.me, status.position)
       )
-      const movement = plan ? movementFromPlan(ship, status, plan) : null
+      const movement = plan ? movementFromPlan(ship, status, plan, now, wormholes) : null
       if (movement) {
         candidates.push(
           buildCandidate(situation, parameters, movement, `Engage ${prey.player.name}`, false)
@@ -1294,8 +1340,8 @@ export function generateCandidates(
       parameters,
       coastChoice(false),
       'Hold position',
-      // When the goal's move is a fold, a coast is no step toward it.
-      !fold && goalMovement?.kind === 'coast'
+      // When the goal's move is a fold or a Penrose burn, a coast is no step toward it.
+      !fold && !penrose && goalMovement?.kind === 'coast'
     )
   )
 

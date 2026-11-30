@@ -13,7 +13,9 @@
  * again (`fixtureShots`), so the guns' effects can be watched on either board;
  * `&slow=10` plays them ten times slower, and with `?preset=auto` the camera
  * films them close up. `?me=p3` makes that seat yours, so `preset=follow`
- * frames its well (p3 is moored at Alpha's station).
+ * frames its well (p3 is moored at Alpha's station). `?now=` and `?coming=`
+ * lay those event cards by id, `none` for an empty slot (a Wormhole and a
+ * Gamma-ray burst by default).
  */
 import { createRoot } from 'react-dom/client'
 import { Box, CssBaseline, ThemeProvider } from '@mui/material'
@@ -23,6 +25,7 @@ import GameBoardThree from './components/board/three/GameBoardThree'
 import { GameBoardSvg } from './components/board/svg/GameBoardSvg'
 import {
   SHOTS_CYCLE,
+  FIXTURE_EVENTS,
   createFixtureModel,
   fixtureDuel,
   fixtureShots,
@@ -30,7 +33,15 @@ import {
 import type { BoardModel } from './components/board/model'
 
 const params = new URLSearchParams(window.location.search)
-const fixture = createFixtureModel()
+/** `?now=` and `?coming=` lay those event cards by id (`none` for an empty slot). */
+const slot = (name: string, fallback: number | null) => {
+  const value = params.get(name)
+  return value === null ? fallback : value === 'none' ? null : Number(value)
+}
+const fixture = createFixtureModel(performance.now(), {
+  now: slot('now', FIXTURE_EVENTS.now),
+  coming: slot('coming', FIXTURE_EVENTS.coming),
+})
 const me = params.get('me')
 const base: BoardModel = me
   ? { ...fixture, ships: fixture.ships.map(ship => ({ ...ship, isMe: ship.playerId === me })) }

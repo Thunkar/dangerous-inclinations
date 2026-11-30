@@ -148,12 +148,19 @@ export function planMovementToTarget(
     const nextTurn = turn + 1
     const phase = nextTurn % period
 
+    // The event card in force on this turn of the route: Now for the first,
+    // Coming for the second, nothing known after. The wormholes open stay so.
+    const events = avoid?.events
+    const layerOptions = events
+      ? {
+          ...successorOptions,
+          event: turn === 0 ? events.now : turn === 1 ? events.coming : null,
+          wormholes: turn === 0 ? events.open : events.openLater,
+          noCrossing: turn === 0 && events.quietNow === true,
+        }
+      : successorOptions
     for (const node of currentLayer) {
-      const successors = getSuccessors(
-        node.position,
-        availableMass - node.massCost,
-        successorOptions
-      )
+      const successors = getSuccessors(node.position, availableMass - node.massCost, layerOptions)
       for (const succ of successors) {
         let newMassCost = node.massCost + succ.massCost
         // The tank can never hold more than its capacity.
@@ -253,7 +260,8 @@ function reconstructForwardPlan(
   for (let i = 1; i < chain.length; i++) {
     const prev = chain[i - 1]
     const curr = chain[i]
-    if (curr.action === 'well_transfer') crossesWells = true
+    if (curr.action === 'well_transfer' || curr.position.wellId !== prev.position.wellId)
+      crossesWells = true
     steps.push({
       from: prev.position,
       to: { wellId: curr.position.wellId, ring: curr.position.ring, sector: curr.position.sector },

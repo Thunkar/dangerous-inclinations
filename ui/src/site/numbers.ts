@@ -32,6 +32,13 @@ export const SENSOR_ENERGY = SUBSYSTEM_CONFIGS.sensor_array.minEnergy
 /** The sectors a station spans: its own and DOCKING_REACH either side. */
 export const STATION_SECTORS = 2 * DOCKING_REACH + 1
 
+/**
+ * The round the first event card is in force (RULES §Events): both slots
+ * start empty, the first card is drawn into Coming at the end of round 1 and
+ * moves to Now at the end of round 2.
+ */
+export const FIRST_NOW_ROUND = 3
+
 /** The d10's faces, 1 up to the engine's top face. */
 export const D10: readonly number[] = Array.from({ length: D10_FACES }, (_, i) => i + 1)
 

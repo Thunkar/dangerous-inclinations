@@ -32,7 +32,10 @@ export const PRINTED_CARD = {
       heat: { title: 'Heat check', text: 'See the back.' },
       dock: { title: 'Dock', text: 'Just arrived? Repair, reload, then load or sell.' },
       missions: { title: 'Missions', text: 'Flip completed missions, then pass.' },
-      roundEnd: { title: 'Round end', text: 'Stations move {drift} sectors and wrecks orbit.' },
+      roundEnd: {
+        title: 'Environmental turn',
+        text: 'Stations move {drift} sectors, wrecks drift, the event deck turns.',
+      },
     },
     /** The four moves, drawn on the black hole's rings. */
     moves: {

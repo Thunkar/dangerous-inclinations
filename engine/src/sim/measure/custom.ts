@@ -1,44 +1,17 @@
-#!/usr/bin/env node
 /**
- * Batch simulation CLI.
- *
- *   yarn sim --games=100 --bots=3 --maxTurns=200 --baseSeed=1 --workers=8 --output=./sim-out
- *
- * Flags:
- *   --games=N     games to run (default 50)
- *   --bots=N      bots per game (default DEFAULT_BOT_COUNT, 3)
- *   --maxTurns=N  cap on player-turns per game (default DEFAULT_MAX_TURNS, 240)
- *   --baseSeed=N  first seed; game i uses baseSeed+i (default: random)
- *   --workers=N   worker threads (default: CPU count - 1)
- *   --record      keep recordings and write them to --output/recordings/
- *   --output=DIR  write summary.json (config, aggregate, per game; + recordings) here
- *   --label=STR   label stored in recordings
- *   --tiebreak    at the turn cap, most completed missions (then hull) wins
- *   --tiles=ballistic_rack.damage=3,fuel_compressor.slotType=side  experiment-only tile overrides (any field of any tile)
- *   --rules=pointsToWin=4  the table's points to win, dealt into every game of the batch
- *   --bot=aggressiveness=0.8,targetPreference=weakest  experiment-only bot parameter overrides
- *                 (note the singular: --bots=N is how many bots play, --bot= is how they think)
- *   --loadouts=gunship=railgun/laser,laser,shields,radiator  experiment-only bot preset overrides (; between presets)
- *   --seats=bot-1=railgun/missiles,radiator,laser,shields  force a hull on a seat, whatever its hand asks for
- *   --hands=bot-1=destroy  the primary a seat is dealt and keeps (destroy|deliver|intercept)
- *   --quiet       no per-game progress
- *
- * An unknown flag stops the run: a typo is an experiment that never ran.
+ * `yarn measure --custom`: one ad-hoc batch outside the matrix, for the
+ * questions no section asks (a hull forced on a seat, a primary dealt to one,
+ * a seat count, a cap), with the turn-behaviour summary on stdout and, with
+ * `--output=`, summary.json (and the recordings with `--record`).
  */
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { cpus } from 'node:os'
-import { runBatch } from './batch.ts'
-import { DEFAULT_BOT_COUNT, DEFAULT_MAX_TURNS, formatFailure } from './runGame.ts'
-import type { AggregateStats } from './stats.ts'
-import { SUBSYSTEM_CONFIGS } from '../models/subsystems.ts'
-import {
-  applyOverrides,
-  describeOverrides,
-  parseOverrideFlag,
-  splitFlag,
-  type Overrides,
-} from './overrides.ts'
+import { runBatch } from '../batch.ts'
+import { DEFAULT_BOT_COUNT, DEFAULT_MAX_TURNS, formatFailure } from '../runGame.ts'
+import type { AggregateStats } from '../stats.ts'
+import { SUBSYSTEM_CONFIGS } from '../../models/subsystems.ts'
+import { MAX_PLAYERS, MIN_PLAYERS } from '../../models/game.ts'
+import { applyOverrides, describeOverrides, type Overrides } from '../overrides.ts'
 import {
   describeSeatHands,
   describeSeatLoadouts,
@@ -46,11 +19,11 @@ import {
   parseSeatLoadouts,
   type SeatHands,
   type SeatLoadouts,
-} from './loadoutOverrides.ts'
+} from '../loadoutOverrides.ts'
 
-interface Args {
+export interface CustomArgs {
   games: number
-  bots: number
+  players: number
   maxTurns: number
   baseSeed?: number
   workers: number
@@ -59,86 +32,63 @@ interface Args {
   label?: string
   quiet: boolean
   tiebreak: boolean
-  /** `--tiles=`, `--rules=`, `--bot=` (how the bots think; `bots` above is how many play), `--loadouts=`. */
   overrides: Overrides
   seatLoadouts?: SeatLoadouts
   seatHands?: SeatHands
 }
 
-function parseArgs(argv: string[]): Args {
-  const args: Args = {
-    games: 50,
-    bots: DEFAULT_BOT_COUNT,
-    maxTurns: DEFAULT_MAX_TURNS,
-    workers: Math.max(1, cpus().length - 1),
-    record: false,
-    quiet: false,
-    tiebreak: false,
-    overrides: {},
+export const CUSTOM_DEFAULTS = {
+  games: 50,
+  players: DEFAULT_BOT_COUNT,
+  maxTurns: DEFAULT_MAX_TURNS,
+}
+
+/**
+ * Read one flag only the custom batch takes into `args`. False when `key` is
+ * not one of them; `num` reads the value as a number or stops the run.
+ */
+export function parseCustomFlag(
+  key: string,
+  value: string,
+  num: () => number,
+  args: CustomArgs
+): boolean {
+  switch (key) {
+    case 'players': {
+      const n = num()
+      if (!Number.isInteger(n) || n < MIN_PLAYERS || n > MAX_PLAYERS)
+        throw new Error(`--players takes one seat count, ${MIN_PLAYERS} to ${MAX_PLAYERS}`)
+      args.players = n
+      return true
+    }
+    case 'maxTurns':
+      args.maxTurns = num()
+      return true
+    case 'record':
+      args.record = value !== 'false'
+      return true
+    case 'label':
+      args.label = value
+      return true
+    case 'quiet':
+      args.quiet = value !== 'false'
+      return true
+    case 'tiebreak':
+      args.tiebreak = value !== 'false'
+      return true
+    case 'seats':
+      args.seatLoadouts = parseSeatLoadouts(value)
+      return true
+    case 'hands':
+      args.seatHands = parseSeatHands(value)
+      return true
+    default:
+      return false
   }
-  for (const raw of argv) {
-    const flag = splitFlag(raw)
-    if (!flag) {
-      console.error(`Unknown argument ${raw}`)
-      process.exit(2)
-    }
-    const { key, value } = flag
-    if (parseOverrideFlag(key, value, args.overrides)) continue
-    const num = () => {
-      const n = Number(value)
-      if (!Number.isFinite(n)) {
-        console.error(`--${key} must be a number`)
-        process.exit(2)
-      }
-      return n
-    }
-    switch (key) {
-      case 'games':
-        args.games = num()
-        break
-      case 'bots':
-        args.bots = num()
-        break
-      case 'maxTurns':
-        args.maxTurns = num()
-        break
-      case 'baseSeed':
-        args.baseSeed = num()
-        break
-      case 'workers':
-        args.workers = num()
-        break
-      case 'record':
-        args.record = value !== 'false'
-        break
-      case 'output':
-        args.output = value
-        break
-      case 'label':
-        args.label = value
-        break
-      case 'quiet':
-        args.quiet = value !== 'false'
-        break
-      case 'tiebreak':
-        args.tiebreak = value !== 'false'
-        break
-      case 'seats':
-        args.seatLoadouts = parseSeatLoadouts(value)
-        break
-      case 'hands':
-        args.seatHands = parseSeatHands(value)
-        break
-      default:
-        console.error(`Unknown flag --${key}`)
-        process.exit(2)
-    }
-  }
-  return args
 }
 
 /** Every override in force, as `name value` pairs: echoed at the start and kept in summary.json. */
-function overrides(args: Args): Array<[string, string]> {
+function overrides(args: CustomArgs): Array<[string, string]> {
   const pairs: Array<[string, string]> = [
     ...describeOverrides(args.overrides),
     ['seats', describeSeatLoadouts(args.seatLoadouts)],
@@ -218,12 +168,12 @@ function printSummary(a: AggregateStats): void {
   for (const [l, r] of loadouts) console.log(`  ${l}: ${r.games} games, ${pct(r.wins, r.games)}`)
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2))
+/** Play the batch, print its summary, write it under `--output=`; the exit code. */
+export async function runCustom(args: CustomArgs): Promise<number> {
   // In this process too, so the summary reads the configs the workers play under.
   applyOverrides(args.overrides)
   console.log(
-    `Running ${args.games} games, ${args.bots} bots, max ${args.maxTurns} player-turns, ${args.workers} worker(s)${args.tiebreak ? ', tiebreak' : ''}${overrides(
+    `Running ${args.games} games, ${args.players} players, max ${args.maxTurns} player-turns, ${args.workers} worker(s)${args.tiebreak ? ', tiebreak' : ''}${overrides(
       args
     )
       .map(([name, text]) => `, ${name} ${text}`)
@@ -233,7 +183,7 @@ async function main(): Promise<void> {
 
   const batch = await runBatch({
     games: args.games,
-    botCount: args.bots,
+    botCount: args.players,
     maxTurns: args.maxTurns,
     baseSeed: args.baseSeed,
     workers: args.workers,
@@ -269,7 +219,7 @@ async function main(): Promise<void> {
         {
           config: {
             games: args.games,
-            bots: args.bots,
+            players: args.players,
             maxTurns: args.maxTurns,
             tiebreak: args.tiebreak,
             baseSeed: args.baseSeed ?? null,
@@ -292,10 +242,5 @@ async function main(): Promise<void> {
     console.log(`Written to ${args.output}`)
   }
 
-  process.exit(batch.failures.length > 0 ? 1 : 0)
+  return batch.failures.length > 0 ? 1 : 0
 }
-
-main().catch(err => {
-  console.error(err)
-  process.exit(1)
-})

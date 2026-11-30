@@ -31,7 +31,7 @@ import {
   getSubsystemConfig,
   getWellName,
 } from '@dangerous-inclinations/engine'
-import type { Hull, SeizableItem, Subsystem } from '@dangerous-inclinations/engine'
+import type { Hull, Position, SeizableItem, Subsystem } from '@dangerous-inclinations/engine'
 import type { PlanStep } from '../../plan/preview'
 import { usePlan } from '../../context/PlanContext'
 import { useGame } from '../../context/GameContext'
@@ -156,7 +156,7 @@ function StepRow({ step, index, offset }: { step: PlanStep; index: number; offse
         >
           {fill(T.step, {
             n: offset + index + 1,
-            title: stepTitle(step, nameOf, hullOf(plan.me), weapon, item),
+            title: stepTitle(step, nameOf, hullOf(plan.me), plan.crossTarget, weapon, item),
           })}
         </Typography>
         <Typography
@@ -188,6 +188,8 @@ function stepTitle(
   step: PlanStep,
   nameOf: (id: string) => string,
   hull: Hull,
+  /** Where a crossing comes out: fixed by where the move starts. */
+  crossTo: Position | null,
   weapon?: Subsystem,
   item?: SeizableItem['kind']
 ): string {
@@ -206,6 +208,8 @@ function stepTitle(
         })
       if (step.move.kind === 'fold')
         return step.move.to ? fill(S.fold, { place: placeLabel(step.move.to) }) : S.foldUnpicked
+      if (step.move.kind === 'cross')
+        return fill(S.cross, { place: crossTo ? placeLabel(crossTo) : '' })
       return fill(S.jump, { well: getWellName(step.move.destinationWellId) })
     case 'fire':
       return fill(S.fire, {

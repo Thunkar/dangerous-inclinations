@@ -26,6 +26,8 @@ import { freePiracyCards, seizableItems, type SeizableItem } from '../game/pirac
 import { onSurveyRing, surveyToTake } from '../game/survey.ts'
 import { salvageToTake, salvageableWrecks } from '../game/salvage.ts'
 import { foldEngines, foldFuel, jumpDriveOf } from '../game/fold.ts'
+import { crossingEngines, crossingExit, crossingFuel } from '../game/wormhole.ts'
+import { shieldsDown } from '../game/eventDeck.ts'
 import { refusal, refusalText } from '../game/refusals.ts'
 
 export type BurnOption = LegalBurn
@@ -74,6 +76,20 @@ export interface SeatOptions {
    * and the fuel it costs. Null with no drive aboard.
    */
   fold: { ready: boolean; reason?: string; energy: number; engines: number; fuel: number } | null
+  /**
+   * The ship on a mouth of an open wormhole (RULES §Events): where a
+   * crossing comes out, whether it can go this turn, the energy it puts on
+   * the engines, its fuel and whether the ship must rotate to prograde
+   * first. Null otherwise.
+   */
+  cross: {
+    to: Position
+    ready: boolean
+    reason?: string
+    engines: number
+    fuel: number
+    needsRotation: boolean
+  } | null
   /** Docked at a station: a coast holds the berth, only a burn casts off. */
   moored: boolean
   /** Fuel a scoop would gain this turn: 0 when the scoop is broken. */
@@ -131,7 +147,8 @@ export function seatOptions(view: GameView): SeatOptions {
   // A move needs working hardware and fuel, not just room on the board, and
   // phasing is fuel too: the engine's own list, so a ship with broken engines
   // or a dry tank is never offered a move the dry run then refuses.
-  const moves = legalMoves(ship)
+  // A Penrose window in force opens outward burns an empty tank cannot pay for.
+  const moves = legalMoves(ship, view.eventSlots.now)
   const burns: BurnOption[] = moves.burns
   const jump = moves.jumps[0] ?? null
   // A quiet turn is coast, burn or rotate only: the opening round (RULES §A
@@ -162,6 +179,31 @@ export function seatOptions(view: GameView): SeatOptions {
       }
     : null
   const moored = isMooredAt(view.stations, here)
+  const exit = crossingExit(view.openWormholes, here)
+  const engines = ship.subsystems.find(s => s.id === 'engines')
+  const rotation = ship.subsystems.find(s => s.id === 'rotation')
+  // A crossing is made facing prograde, as a jump is: rotate first.
+  const crossNeedsRotation = ship.facing !== 'prograde'
+  const crossPrice = crossingFuel(ship)
+  const crossReason = quiet
+    ? quietReason
+    : !engines || engines.isBroken
+      ? 'engines broken'
+      : crossNeedsRotation && (!rotation || rotation.isBroken || rotation.usedThisTurn)
+        ? 'faces retrograde and cannot rotate to prograde'
+        : ship.reactionMass < crossPrice
+          ? `needs ${crossPrice} fuel`
+          : undefined
+  const cross = exit
+    ? {
+        to: exit,
+        ready: crossReason === undefined,
+        ...(crossReason ? { reason: crossReason } : {}),
+        engines: crossingEngines(),
+        fuel: crossPrice,
+        needsRotation: crossNeedsRotation,
+      }
+    : null
 
   // A ship recovering from a respawn is untouchable until the turn it plays
   // next is over (RULES §Destruction and Respawn), so it is on nobody's
@@ -253,7 +295,14 @@ export function seatOptions(view: GameView): SeatOptions {
 
   const dissipation = getDissipationCapacity(ship.subsystems)
   const power = ship.subsystems
-    .filter(s => !quiet && isPowerableType(s.type) && !s.isBroken)
+    // A Magnetic storm here drains every shield, and powering one is refused.
+    .filter(
+      s =>
+        !quiet &&
+        isPowerableType(s.type) &&
+        !s.isBroken &&
+        !(s.type === 'shields' && shieldsDown(view.eventSlots.now, here))
+    )
     .map(s => {
       const c = getSubsystemConfig(s.type)
       const amounts: number[] = []
@@ -277,6 +326,7 @@ export function seatOptions(view: GameView): SeatOptions {
     burns,
     jump,
     fold,
+    cross,
     moored,
     scoopGain: scoopWorks ? velocity : 0,
     weapons,

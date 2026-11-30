@@ -12,6 +12,7 @@ A game of orbital manoeuvre, heat management and hidden objectives for 3–6 pla
 - Per player: a ship token, a Home marker, a loadout with 1 forward slot and 4 side slots, a small screen for your cards, a supply of energy cubes, a heat track (10) on the loadout, and a hull die and a fuel die beside it, each a d10 numbered 1 to 10 on its own stand. When your tank is empty, lift the fuel die off its stand: the stand reads 0.
 - Subsystems: railgun, sensor array, broadside laser, shields, radiator, fuel compressor, ballistic rack, missiles, plasma cannon, disruptor, jump drive. Take as many copies of a subsystem as you have slots it fits: two shields, four lasers, anything goes. Subsystems are double-sided: face-down shows only the slot type.
 - Two decks of mission cards (primaries and secondaries), crate tokens and data tokens (each with a loot face on its back), wreck tokens, Escort markers, salvo tokens (each player has twelve in their colour: three each showing 1, 2, 3 and 4 missiles), station tokens, sale chips (six in each planet's colour), one d10.
+- The event deck: 24 cards, and a place beside the board for two of them face-up, Coming and Now (see Events).
 
 ---
 
@@ -48,7 +49,7 @@ Reading Black Hole Ring 5 clockwise: out to Beta, in from Alpha, out to Gamma, i
 
 ### Stations
 
-Each planet has a station on **Ring 2**. Stations drift like ships, at Ring 2's speed: 4 sectors at the end of every round. The station spans three sectors of its ring: end your turn on any of them and you dock, and you ride the station from that sector.
+Each planet has a station on **Ring 2**. Stations drift like ships, at Ring 2's speed: 4 sectors in every environmental turn, at the end of the round (see A Turn). The station spans three sectors of its ring: end your turn on any of them and you dock, and you ride the station from that sector.
 
 **Ring 1 is how you catch one.** A ship on the station's own ring drifts exactly as fast as the station, so the gap between them never closes by waiting, and every ring outside it is slower still. Ring 1 runs at 6: drop into it, let it carry you round faster than the station, and burn back out onto the station where it will be. Docking is a manoeuvre you fly, not a queue you join.
 
@@ -81,7 +82,7 @@ Otherwise:
 2. **Actions,** in any order you choose. Each subsystem does one thing a turn (a ballistic rack also intercepts during other players' turns). Seize, Survey, Salvage and Mark use no subsystem and cost no energy. They happen on the spot, like a shot: do them where your ship is, before you move or after.
    - **Power.** Put energy on your shields (1 or 2), a ballistic rack (2) or a sensor array (2). They work until your next turn (see Energy and Heat).
    - **Rotate.** Flip facing (prograde ↔ retrograde). Thrusters take 1 energy.
-   - **Move.** Exactly one of: _coast_, _burn_, _jump_ or _fold_. If you take no move, you coast after your other actions.
+   - **Move.** Exactly one of: _coast_, _burn_, _jump_, _fold_ or, from an open wormhole's mouth, _cross_ (see Events). If you take no move, you coast after your other actions.
    - **Fire.** Any number of weapons, each at its own point in the sequence (before or after your move). A missile flies and attacks the moment you launch it (see Weapons). If a ship you meant to fire at was destroyed earlier in your turn, that shot simply isn't taken.
    - **Scan.** With a sensor array (see Hidden Information).
    - **Seize.** With a Piracy card, while you share a sector with an undocked ship carrying cargo and you are not moored, take one item of your choice from it (see Missions). Seize before you fire at that ship: a ship destroyed earlier in your turn takes its cargo down with it, and there is nothing left to take.
@@ -89,15 +90,19 @@ Otherwise:
    - **Salvage.** With a Salvage card, while on a wreck's sector, take its black box (see Missions). A ship destroyed earlier in your turn has already left its wreck, so fire, then salvage, and your own kill's black box is yours.
    - **Mark.** With an Escort card, while on the same ring as an undocked rival carrying cargo, and not moored, put your marker on it (see Missions). Mark before you fire at that ship.
 3. **Missiles.** Each of your missiles launched on an earlier turn flies and rides its orbit, in the order you choose, and may attack. A missile you launched this turn has already flown.
-4. **Heat check.** Every energy cube on your loadout is 1 heat. **If your heat is now 0**, repair one broken subsystem of your choice. Above **10** (the **redline**), the excess is hull damage and your heat drops to 10. Then dissipate; what is left stays on the track for next turn. The check comes before docking, so a hot approach is paid from the hull you arrive with.
+4. **Heat check.** If your turn ends on the cells of a hazard that is Now, it hits you first (see Events). Every energy cube on your loadout is 1 heat. **If your heat is now 0**, repair one broken subsystem of your choice. Above **10** (the **redline**), the excess is hull damage and your heat drops to 10. Then dissipate; what is left stays on the track for next turn. The check comes before docking, so a hot approach is paid from the hull you arrive with.
 5. **Docking.** If you **arrived** on a station this turn (any of its three sectors), you are docked: broken subsystems are repaired, hull is restored to full and missiles reloaded, and you do **one thing** (see Stations): load the crates waiting there for you, or sell one item (a crate, a piece of data, loot or a Tanker's fuel) if the station has not bought from you before. You choose, or do nothing. You stay moored until you burn away, riding the station. But the dock itself only happens on arrival. **A ship its own heat check destroys does not dock**: its wreck stays where the ship ended its turn.
 6. **Missions.** Turn completed cards face-up. Pass play.
 
-Once a round, after the last player's turn:
-
-7. **Stations.** Move every station 4 sectors, carrying any ship moored to it, and move every wreck by its ring's drift. A moored ship with energy on its scoop gains fuel equal to the station ring's velocity, unless it docked this round.
-
 **You can only coast, burn or rotate on your first turn.** Everyone deploys around the same hole, in a sector picked while the board was still empty, so the first round is for getting off the line, not for fighting whoever you were placed next to. A jump is out of reach anyway: lanes leave from ring 5, and every ship starts on ring 2, 3 or 4. Coming back from Home is deploying again, so the same holds on your first turn back after being destroyed (see Destruction and Respawn).
+
+### The environmental turn
+
+Once a round, after the last player's turn, the board takes a turn of its own, in this order:
+
+7. **Stations.** Move every station 4 sectors, carrying any ship moored to it. A moored ship with energy on its scoop gains fuel equal to the station ring's velocity, unless it docked this round.
+8. **Wrecks.** Move every wreck by its ring's drift.
+9. **Events.** Discard the Now card, move the Coming card to Now, and draw a new card into Coming (see Events).
 
 ---
 
@@ -289,11 +294,38 @@ When you complete a mission, turn the card face-up for everyone to see.
 
 When your hull reaches 0 this happens at that moment, not at the end of the turn, and everything after it in the sequence already sees it:
 
-- remove your ship and put a **wreck** token on its sector (wrecks stay until a Salvage takes one, and drift with the stations once a round by their ring's speed); drop your cargo: Deliver crates go back to their pickup station (you must load them again), loot and data are lost; any Escort marker on your ship, and every Escort marker of yours, comes back to its owner;
+- remove your ship and put a **wreck** token on its sector (wrecks stay until a Salvage takes one, and drift by their ring's speed in the environmental turn); drop your cargo: Deliver crates go back to their pickup station (you must load them again), loot and data are lost; any Escort marker on your ship, and every Escort marker of yours, comes back to its owner;
 - your missiles in flight are removed;
 - on your next turn you respawn at Home, repaired and reloaded, and orbit with your ring. The turn after that is your first turn back: nobody can touch you until it is over, and you can only coast, burn or rotate on it (see A Turn). One turn gone.
 
 Being destroyed never removes you from the game, but it costs you cargo, tempo and position, and hands two points to anyone holding your Destroy card. Nobody collects it twice over: a ship coming back cannot be shot at the sector everyone knows it returns to, and it does not get to fire first for the privilege.
+
+---
+
+## Events
+
+Shuffle the event deck at setup and put it face-down beside the board. It has two face-up slots, **Coming** and **Now**. The card in Now is in force for the whole round; the card in Coming is the one in force next round, so everyone sees it a round ahead.
+
+**In the environmental turn, after the wrecks drift:** discard the Now card, move the Coming card to Now, and draw the top card into Coming. The first card is drawn at the end of round 1, so the first Now is in force in round 3. When the deck runs out, shuffle the discard into a new deck.
+
+**Hazards** hit a ship whose own turn **ends** on their cells, at its heat check, before the check is worked out. A moored ship and a ship on its first turn back are not hit.
+
+- **Gamma-ray burst** (three cards, one for each planet's lanes: Alpha's beams are black hole sectors 5–6 and 17–18, Beta's 1–2 and 13–14, Gamma's 9–10 and 21–22). A ship that ends its turn on black hole sectors of the card's beams, on any ring, takes 5 heat.
+- **Tidal disruption.** A ship that ends its turn on black hole ring 1 takes 2 damage. It is a hit with no roll: shields absorb it as they absorb a weapon's, the points they absorb are heat, and there is no critical.
+- **Radiation belt** (one for each planet). A ship that ends its turn on the planet's ring 1 takes 5 heat.
+
+**Fields** change a rule.
+
+- **Magnetic storm** (one for the black hole and one for each planet). Shields don't work in the card's well: they absorb nothing, stop no disruptor, and you cannot power them there.
+- **Collapse.** When the card becomes Now, every open wormhole closes.
+
+**Windows** open a way through.
+
+- **Wormhole** (four cards: the black hole to Alpha at sectors 4–6, to Beta at 12–14 and to Gamma at 20–22, and Alpha to Beta at 8–10, every mouth on ring 3). When the card becomes Now its two mouths open, and they stay open until a Collapse; several can be open at once. From a mouth, facing prograde (rotate first), your move may **cross** to the same sector of the other mouth: 3 fuel (1 with a compressor, as a jump), 3 energy on the engines, no drift. You can act before and after it, as around any move. You cannot cross on a quiet turn, and missiles never cross.
+- **Penrose window.** A burn outward from black hole ring 1 or 2 gives you its fuel instead of costing it, up to a full tank.
+- **Derelict** (two cards: black hole ring 4, sector 6 and ring 2, sector 18). When the card becomes Now, put a wreck on its sector. It belongs to nobody, drifts like any wreck, and stays after the card is discarded until a ship salvages it. Its black box counts for Salvage like any other.
+
+**Quiet sky** (five cards). Nothing happens.
 
 ---
 
@@ -324,7 +356,7 @@ Being destroyed never removes you from the game, but it costs you cargo, tempo a
 | Docking          | end your turn on any of the station's three sectors, on arrival only, after the heat check: full hull, repair all, reload missiles, and one thing: load your crates or sell one item; you ride from that sector until you burn away |
 | Sales            | each station buys one item from you (a crate, data, loot or Tanker fuel), once per game; its sale chip by your loadout shows it                                                                                               |
 | Berth            | a moored ship neither fires nor is fired at, missiles included, nor is scanned; it may still scan                                                                                                                             |
-| Wrecks           | left where a ship dies, drift with the stations; salvage is an action: on a wreck's sector, take the black box (data)                                                                                                        |
+| Wrecks           | left where a ship dies, drift in the environmental turn; salvage is an action: on a wreck's sector, take the black box (data)                                                                                                        |
 | Survey           | survey is an action: on Black Hole Ring 1, take the data, then any station                                                                                                                                                    |
 | Keeping cards    | 3 primaries keep 1, 3 secondaries keep all 3, rest to a shared discard; Intercept needs a sensor array, Destroy needs a weapon that deals damage (not a disruptor alone)                                                      |
 | Hold             | no limit; public by kind, never by card                                                                                                                                                                                       |
@@ -332,6 +364,7 @@ Being destroyed never removes you from the game, but it costs you cargo, tempo a
 | Escort           | mark is an action: on the ring of an undocked rival carrying cargo, and not moored, put your marker on it                                                                                                                     |
 | Ammo             | private while the missiles subsystem is face-down; public once it has fired                                                                                                                                                   |
 | Salvo            | one action launches any number of your missiles at one ship, for the subsystem's 2 energy once; a rack with energy on it rolls at 4 of them a turn, one rack per 4, and each rack that rolls is 2 heat on your track          |
+| Events           | in the environmental turn, after the stations and wrecks: discard Now, Coming to Now, draw into Coming; a hazard hits a ship whose turn ends on its cells, at its check; an open Wormhole's crossing faces prograde, 3 fuel (1 with a compressor) and engines 3; it stays open until a Collapse |
 | Win              | 3 points end the round (primaries 2, secondaries 1); highest score, then hull, then fuel, then the earlier seat                                                                                                               |
 | Hand             | 1 primary of 3 dealt, 3 of 3 secondaries. Five points held, three win: the primary and any secondary, or all three secondaries                                                                                      |
 
@@ -339,9 +372,9 @@ Being destroyed never removes you from the game, but it costs you cargo, tempo a
 
 1. Destroyed? Respawn at Home, repaired and reloaded, and orbit. Turn over. On your first turn back you are untouchable until it ends, and you can only coast, burn or rotate.
 2. Clear your loadout: every energy cube back to the supply.
-3. Actions in your order: power (shields, racks, sensors) · rotate · move (coast / burn / jump / fold) · fire · scan · seize · survey · salvage · mark. Each subsystem does one thing.
+3. Actions in your order: power (shields, racks, sensors) · rotate · move (coast / burn / jump / fold / cross) · fire · scan · seize · survey · salvage · mark. Each subsystem does one thing.
 4. Your missiles from earlier turns fly and ride, in either order. A new missile flew when you launched it.
-5. Heat check: every energy cube on your loadout is 1 heat; at 0 heat repair one subsystem; over 10 is hull damage; dissipate and carry the rest.
+5. Heat check: a hazard you end your turn on hits you first; every energy cube on your loadout is 1 heat; at 0 heat repair one subsystem; over 10 is hull damage; dissipate and carry the rest.
 6. Just arrived on a station (any of its three sectors), and survived the check? Repair, full hull, reload, and one thing: load your crates, or sell one item if it has not bought from you before. Moored until you burn away.
 7. Missions: flip completed missions. Pass.
-8. Once a round, after the last player: every station moves 4 sectors, with whoever is moored (a lit scoop takes its fuel now, unless its ship docked this round); every wreck drifts with its ring.
+8. The environmental turn, once a round after the last player: every station moves 4 sectors, with whoever is moored (a lit scoop takes its fuel now, unless its ship docked this round); then every wreck drifts with its ring; then discard Now, move Coming to Now and draw a new Coming.

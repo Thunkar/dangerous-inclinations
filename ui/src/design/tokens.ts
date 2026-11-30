@@ -72,6 +72,12 @@ export const TABLE = {
    */
   violet: '#b48cf0',
   ochre: '#dc9a3a',
+  /**
+   * The event deck's marks on the board, in the red the table's printed
+   * markers are in: a hazard's cells, a wormhole's mouths and the icon on a
+   * well's label.
+   */
+  event: '#f04a5e',
   /** Tints of the data colours, behind a line of their own type. */
   fuelWash: 'rgba(63,176,200,0.12)',
   successWash: 'rgba(95,174,122,0.12)',

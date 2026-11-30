@@ -1,5 +1,6 @@
 import type { GravityWellId, Facing, BurnIntensity } from '../../models/game.ts'
 import { MAX_REACTION_MASS } from '../../models/game.ts'
+import type { EventCard } from '../../models/eventDeck.ts'
 
 /**
  * Position within an orbital system (well, ring, sector).
@@ -18,9 +19,16 @@ export interface OrientedPosition extends OrbitalPosition {
 }
 
 /**
- * Types of movement actions in a plan.
+ * Types of movement actions in a plan. A `cross` is a wormhole crossing
+ * (RULES §Events), offered only to a route planned with the event cards in
+ * force ({@link PlannerAvoid.events}).
  */
-export type MovementActionType = 'coast' | 'burn_prograde' | 'burn_retrograde' | 'well_transfer'
+export type MovementActionType =
+  | 'coast'
+  | 'burn_prograde'
+  | 'burn_retrograde'
+  | 'well_transfer'
+  | 'cross'
 
 /**
  * A single step in a movement plan.
@@ -123,12 +131,36 @@ export interface PlannerOptions {
   avoid?: PlannerAvoid
 }
 
-/** Places a route's turns may not end on short of its arrival (see {@link PlannerOptions.avoid}). */
+/**
+ * The table a route runs through (see {@link PlannerOptions.avoid}): the
+ * places its turns may not end on short of its arrival, and the event cards
+ * in force while it runs, which open moves of their own.
+ */
 export interface PlannerAvoid {
   /** Whether a turn ending at `pos` on planner turn `turn` (1 or more) is inside. */
   covers(pos: OrbitalPosition, turn: number): boolean
   /** Turns after which `covers` repeats, as a target's `period` does. */
   period: number
+  /** The event cards in force on the route's first two turns, when the table plays the deck. */
+  events?: PlannerEvents
+}
+
+/**
+ * The event deck's two face-up slots as a route reads them (RULES §Events):
+ * Now is in force for the route's first turn and Coming for its second; after
+ * that the deck is face down. A Penrose window opens a burn that fills the
+ * tank instead of emptying it, on the turn its card is in force. An open
+ * wormhole offers a crossing on every turn it stays open.
+ */
+export interface PlannerEvents {
+  now: EventCard | null
+  coming: EventCard | null
+  /** The wormholes open on the route's first turn. */
+  open: readonly EventCard[]
+  /** The wormholes open from its second turn on, once Coming has reached Now. */
+  openLater: readonly EventCard[]
+  /** The first turn is a quiet one (coast, burn or rotate only): no crossing on it. */
+  quietNow?: boolean
 }
 
 export const DEFAULT_PLANNER_OPTIONS: PlannerOptions = {

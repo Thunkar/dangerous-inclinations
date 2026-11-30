@@ -32,7 +32,7 @@ export const TURN = {
     heatCheck: {
       title: 'Heat check',
       blurb:
-        'Every point of energy on your loadout is 1 heat. At 0 heat, repair one subsystem. Each point above {maxHeat} is 1 hull damage, and the track drops to {maxHeat}. Then dissipate {dissipation} ({radiator} more per radiator) and carry the rest.',
+        'A hazard in force where your turn ends hits you first. Every point of energy on your loadout is 1 heat. At 0 heat, repair one subsystem. Each point above {maxHeat} is 1 hull damage, and the track drops to {maxHeat}. Then dissipate {dissipation} ({radiator} more per radiator) and carry the rest.',
     },
     docking: {
       title: 'Dock',
@@ -43,12 +43,27 @@ export const TURN = {
       title: 'Missions',
       blurb: 'Flip what you completed, then pass.',
     },
-    /** Not part of anyone's turn: once a round, after the last seat has played. */
+    /** The environmental turn's three steps: not anyone's turn, once a round after the last seat. */
     stations: {
       title: 'Stations',
       blurb:
-        "Once a round, after the last player's turn, every station moves {drift} sectors and carries its moored ships. Every wreck orbits with its ring.",
+        'Every station moves {drift} sectors and carries its moored ships. A lit scoop on a moored ship takes its fuel.',
     },
+    wrecks: {
+      title: 'Wrecks',
+      blurb: 'Every wreck drifts by its ring’s speed.',
+    },
+    events: {
+      title: 'Events',
+      blurb:
+        'Discard the Now card, move Coming to Now and draw a new Coming. The first Now is in force in round {firstNow}.',
+    },
+  },
+
+  /** The heading over the three steps that end a round. */
+  environment: {
+    title: 'The environmental turn',
+    blurb: 'Once a round, after the last player’s turn, the board takes a turn of its own.',
   },
 
   /** The one rule of the opening round, and of a ship's first turn back from Home. */

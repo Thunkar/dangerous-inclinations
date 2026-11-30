@@ -17,7 +17,8 @@
  *     destroys is settled at once (destruction.ts): its wreck, its dropped
  *     cargo and its markers back in hand are there for every later action.
  *  4. The player's missiles launched on earlier turns ride, fly and resolve.
- *  5. Heat check: every cube on the loadout is a point of heat, heat over the
+ *  5. Heat check: a turn that ends on a hazard's cells pays the hazard first
+ *     (RULES §Events). Then every cube on the loadout is a point of heat, heat over the
  *     redline becomes hull damage, then the ship dissipates and carries what
  *     is left into its next turn. It comes before the dock, so a hot approach
  *     is paid from the hull the ship arrives with.
@@ -26,7 +27,8 @@
  *  7. Missions are updated from everything that happened: completed cards
  *     turn face-up, and an Escort on a ship that sold is paid.
  *  8. Play passes on; at the end of every round stations move, carrying the
- *     ships moored to them, and wrecks drift with them.
+ *     ships moored to them, and wrecks drift with them; then the event deck
+ *     turns: Now is discarded, Coming moves to Now and a card is drawn.
  *
  * The returned state carries no log; the turn's events are returned alongside.
  */
@@ -41,6 +43,7 @@ import { processMissionEvents, checkForWinner, rankPlayers } from './missions/mi
 import { advanceStations, isMooredAt } from './stations.ts'
 import { needsRespawn, respawnPlayer } from './respawn.ts'
 import { applyDestructions } from './destruction.ts'
+import { advanceEventDeck, applyHazard, nowCard } from './eventDeck.ts'
 import { positionOf } from './geometry.ts'
 import { clearLoadout, isDestroyed, resetSubsystemUsage } from './ship.ts'
 
@@ -104,7 +107,30 @@ export function executeTurn(gameState: GameState, actions: PlayerAction[]): Turn
 
   // Heat check for the active player.
   {
-    const player = state.players[activeIndex]
+    let player = state.players[activeIndex]
+    // A turn that ends on a hazard's cells pays it first, at the check
+    // (RULES §Events): a moored ship and one on its turn back are untouched.
+    if (!isDestroyed(player.ship)) {
+      const exempt = player.recovering || isMooredAt(state.stations, positionOf(player.ship))
+      const hazard = applyHazard(nowCard(state), player.ship, player.id, exempt)
+      if (hazard.events.length > 0) {
+        player = { ...player, ship: hazard.ship }
+        const players = [...state.players]
+        players[activeIndex] = player
+        state = { ...state, players }
+        events.push(...hazard.events)
+        if (isDestroyed(hazard.ship)) {
+          const destroyed: EventDraft = {
+            type: 'ship_destroyed',
+            victimId: player.id,
+            cause: 'hazard',
+          }
+          events.push(destroyed)
+          state = applyDestructions(state, [destroyed], events)
+          player = state.players[activeIndex]
+        }
+      }
+    }
     if (!isDestroyed(player.ship)) {
       // The tile its owner named with the turn; it only lands if heat is 0.
       const repairChoice = actions.find(a => a.type === 'repair')?.data.subsystemId
@@ -211,6 +237,11 @@ function finish(
     const { ranked, decidedBy } = rankPlayers(next)
     next = { ...next, phase: 'ended', winnerId: ranked[0].id }
     events.push({ type: 'game_ended', winnerId: ranked[0].id, decidedBy })
+  } else if (newRound) {
+    // The event deck turns once a round, after the stations (RULES §Events).
+    const turned = advanceEventDeck(next)
+    next = turned.state
+    events.push(...turned.events)
   }
 
   return { gameState: next, events: stampEvents(events, turn) }

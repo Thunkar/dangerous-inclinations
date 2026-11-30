@@ -144,6 +144,34 @@ export const PLATES = [
       ['dice/d10-key', 2 * SEATS],
     ],
   },
+  // The event deck's markers: one set a table, since only the Now card's are
+  // out, but every open wormhole's mouths stay out until a Collapse: all four pairs.
+  {
+    id: 'events-black',
+    title: "The events' well labels, and the derelicts",
+    colour: 'black',
+    parts: [
+      ...['tidal-disruption', 'magnetic-storm', 'penrose-window'].map(e => [
+        `events/label-hole-${e}`,
+        1,
+      ]),
+      ...['magnetic-storm', 'radiation-belt'].map(e => [`events/label-planet-${e}`, 1]),
+      ['tokens/wreck-token', 2],
+    ],
+  },
+  {
+    id: 'events-red',
+    title: "The burst's rays, the wormhole's mouths and the labels' inlays",
+    colour: 'red',
+    parts: [
+      ['events/ray', 2],
+      ['events/mouth', 8],
+      ['events/label-inlay-tidal-disruption', 1],
+      ['events/label-inlay-magnetic-storm', 2],
+      ['events/label-inlay-penrose-window', 1],
+      ['events/label-inlay-radiation-belt', 1],
+    ],
+  },
   // The board, once a table: the counts are the ones its part files name.
   {
     id: 'board-black',

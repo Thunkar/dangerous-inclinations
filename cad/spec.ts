@@ -201,6 +201,61 @@ export const ORBIT_BODY = {
 export const MARKER = { depth: 0.6 }
 
 /**
+ * The event deck's pieces (draft, 29 Nov 2026; `pieces/events/`). A well's
+ * label is a disc on the hub's peg under the body (lift the body, drop the
+ * label on, put the body back on top), with a sign standing at its rim that
+ * carries the event's mark as a colour inlay. The jet ray lies on one sector
+ * wall across the black hole's five rings; a wormhole mouth is a frame round
+ * three sectors of ring 3. Both stand on the walls' crests and are held by
+ * saddles over a wall and lips past a rim.
+ */
+export const EVENTS = {
+  /**
+   * A well's label (`pieces/events/label.ts`). The sign is the same on both
+   * wells, so one inlay fits either: `width` round the well, `thickness`
+   * out, its upright edges chamfered, the mark `icon` across its 64 box.
+   * The hole takes the peg with the planet bore's clearance.
+   */
+  label: {
+    hole: 0.2,
+    /** Every edge on the bed chamfered, so a flared first layer does not bind. */
+    foot: 0.4,
+    sign: { width: 16, thickness: 2.4, chamfer: 0.6, icon: 12.5 },
+    /**
+     * The planet's: a disc 2.4 thick just inside the hub's 30 rim, the
+     * planet lifted 2.4 on it (3.6 still on the peg); the sign's inner face
+     * `clear` outside the dome's 25 radius, its top `top` above the hub.
+     */
+    planet: { thickness: 2.4, radius: 29.4, clear: 1, top: 18 },
+    /**
+     * The black hole's: a puck in the accretion disc's hole, `clear` inside
+     * it, `thickness` thick, so the horizon stands that much higher (2.8
+     * still on the peg). A bridge `bridge` wide leaves the puck over the
+     * disc; its underside rises at `slope` degrees from the puck's rim at
+     * the disc's top (50: a print reads 45 as an overhang), so it is a
+     * little more than `clear` over the disc's inner edge, and its top
+     * follows the lifted horizon `under` clear of it, then lies flat at
+     * `deck` above the hub out to the sign. The sign's inner face is
+     * `outside` beyond the horizon's equator, its top `top` above the hub.
+     */
+    blackHole: {
+      thickness: 3.2,
+      clear: 0.2,
+      bridge: 12,
+      slope: 50,
+      under: 0.5,
+      deck: 8,
+      outside: 1,
+      top: 22,
+    },
+  },
+  /** The jet ray: a bar widening outward, and saddles over the sector wall at every ring's middle. */
+  ray: { width: [4, 8], thickness: 1.6, saddle: 8, clearance: 0.15 },
+  /** A wormhole mouth: three sectors of ring 3, its bars, the lips that hook the rims. */
+  mouth: { ring: 3, sectors: 3, bar: 3.3, endBar: 4, lip: 1.15, lipDrop: 1, clearance: 0.15 },
+}
+
+/**
  * A station's berths hold their ship tokens: a 4x2 magnet lies flat under
  * each clamp's floor, slid in from the clamp's outer face and sealed there by
  * a plug glued in behind it (`station-plugs`), and each ship token carries a

@@ -39,6 +39,7 @@ import { getStationInReach } from '../../game/stations.ts'
 import { isInWeaponRange } from '../../game/targeting.ts'
 import { landsOnLaunch, planMissileMove } from '../../game/missiles.ts'
 import { heatAfterCheck, heatDamage } from '../../game/heat.ts'
+import { shieldsDown } from '../../game/eventDeck.ts'
 import { rivalGun } from '../analyzer.ts'
 import type { Opponent, TacticalSituation } from '../types.ts'
 import { hullThrough, isDisruptor, shieldPerCubeOf } from './combat.ts'
@@ -115,8 +116,15 @@ function strikes(gun: Subsystem, pose: Pose, at: Position): boolean {
 /**
  * What the ship would lose standing at `at` until its next turn, having put
  * `turnHeat` on its loadout this turn (the move's and what the turn fires).
+ * `shieldsWork` is whether its walls absorb there: not in the well of a
+ * Magnetic storm in force (RULES §Events).
  */
-export function exposureAt(situation: TacticalSituation, at: Position, turnHeat: number): Exposure {
+export function exposureAt(
+  situation: TacticalSituation,
+  at: Position,
+  turnHeat: number,
+  shieldsWork = !shieldsDown(situation.view.eventSlots.now, at)
+): Exposure {
   const { me, status, view } = situation
   if (getStationInReach(view.stations, at)) return NONE
 
@@ -170,7 +178,7 @@ export function exposureAt(situation: TacticalSituation, at: Position, turnHeat:
   const shieldMax = getSubsystemConfig('shields').maxEnergy
   let cubes = 0
   for (const shield of status.shields) {
-    if (shield.isBroken) continue
+    if (shield.isBroken || !shieldsWork) continue
     const take = Math.min(shieldMax, room)
     cubes += take
     room -= take

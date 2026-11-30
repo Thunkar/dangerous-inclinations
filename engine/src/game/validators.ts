@@ -25,6 +25,7 @@ import type {
   ScanAction,
   WellTransferAction,
   FoldAction,
+  CrossAction,
   Position,
 } from '../models/game.ts'
 import {
@@ -55,6 +56,9 @@ import { onSurveyRing, surveyToTake } from './survey.ts'
 import { salvageToTake } from './salvage.ts'
 import { foldFuel, foldReaches, isBoardPosition, isStationSector, jumpDriveOf } from './fold.ts'
 import { seatPosition, type TableSeat, type TurnTable } from './table.ts'
+import { penroseGain, shieldsDown, stormWell } from './eventDeck.ts'
+import { crossingExit, crossingFuel } from './wormhole.ts'
+import { getGravityWell } from '../models/gravityWells.ts'
 import {
   directionWord,
   refusal,
@@ -167,11 +171,13 @@ export function refusalsFor(table: TurnTable, actor: Player, action: PlayerActio
     case 'coast':
       return coastRefusals(actor, action)
     case 'burn':
-      return burnRefusals(actor, action)
+      return burnRefusals(table, actor, action)
     case 'well_transfer':
       return jumpRefusals(actor, action)
     case 'fold':
       return foldRefusals(table, actor, action)
+    case 'cross':
+      return crossRefusals(table, actor, action)
     case 'fire_weapon':
       return fireRefusals(table, actor, action)
     case 'scan':
@@ -209,6 +215,13 @@ function powerRefusals(table: TurnTable, actor: Player, action: PowerAction): Re
   if (!isPowerableType(sub.type)) return [subsystemRefusal('notPowerable', sub)]
   if (sub.isBroken) return [subsystemRefusal('broken', sub)]
   if (sub.usedThisTurn) return [subsystemRefusal('used', sub)]
+  // A Magnetic storm drains every shield in its well (RULES §Events).
+  if (sub.type === 'shields' && shieldsDown(table.now, actor.ship))
+    return [
+      subsystemRefusal('stormShields', sub, {
+        well: getGravityWell(stormWell(table.now)!)?.name ?? actor.ship.wellId,
+      }),
+    ]
   const config = getSubsystemConfig(sub.type)
   const amount = requestedDraw(sub.type, action.data.amount)
   if (!Number.isInteger(amount)) return [subsystemRefusal('wholeCubes', sub)]
@@ -242,8 +255,8 @@ function coastRefusals(actor: Player, action: CoastAction): Refusal[] {
   return []
 }
 
-/** The engines go once a turn: for a burn, a jump or a railgun's recoil compensation. */
-function enginesRefusals(actor: Player, use: 'burn' | 'jump' | 'recoil'): Refusal[] {
+/** The engines go once a turn: for a burn, a jump, a crossing or a railgun's recoil compensation. */
+function enginesRefusals(actor: Player, use: 'burn' | 'jump' | 'cross' | 'recoil'): Refusal[] {
   const engines = findSubsystem(actor.ship, 'engines')
   if (!engines || engines.isBroken)
     return [
@@ -252,7 +265,9 @@ function enginesRefusals(actor: Player, use: 'burn' | 'jump' | 'recoil'): Refusa
           ? 'enginesBrokenBurn'
           : use === 'jump'
             ? 'enginesBrokenJump'
-            : 'enginesBrokenRecoil'
+            : use === 'cross'
+              ? 'enginesBrokenCross'
+              : 'enginesBrokenRecoil'
       ),
     ]
   // The burn powers them itself, so all that is left to ask is whether they
@@ -261,7 +276,7 @@ function enginesRefusals(actor: Player, use: 'burn' | 'jump' | 'recoil'): Refusa
   return []
 }
 
-function burnRefusals(actor: Player, action: BurnAction): Refusal[] {
+function burnRefusals(table: TurnTable, actor: Player, action: BurnAction): Refusal[] {
   const ship = actor.ship
   const intensity = action.data.burnIntensity
   const cost = BURN_COSTS[intensity]
@@ -278,8 +293,10 @@ function burnRefusals(actor: Player, action: BurnAction): Refusal[] {
     refused.push(
       refusal('burnOffRings', { intensity, direction: directionWord(ship.facing), ring: ship.ring })
     )
+  // A Penrose window pays the burn instead of charging it (RULES §Events).
   const mass = calculateBurnMassCost(cost.mass, adjustment)
-  if (ship.reactionMass < mass)
+  const window = penroseGain(table.now, ship, intensity, adjustment) !== null
+  if (!window && ship.reactionMass < mass)
     refused.push(refusal('burnFuel', { intensity, mass, fuel: ship.reactionMass }))
   return refused
 }
@@ -325,6 +342,25 @@ function foldRefusals(table: TurnTable, actor: Player, action: FoldAction): Refu
   if (!foldReaches(ship, to)) refused.push(refusal('foldTooFar'))
   const mass = foldFuel(ship)
   if (ship.reactionMass < mass) refused.push(refusal('foldFuel', { mass, fuel: ship.reactionMass }))
+  return refused
+}
+
+/**
+ * A wormhole crossing (RULES §Events, Wormhole): not on a quiet turn, a
+ * wormhole open, the ship on one of its mouths facing prograde, the engines
+ * free and working, and the crossing's fuel (a jump's) in the tank.
+ */
+function crossRefusals(table: TurnTable, actor: Player, _action: CrossAction): Refusal[] {
+  const quiet = quietRefusal(table, actor)
+  if (quiet) return [quiet]
+  if (table.wormholes.length === 0) return [refusal('crossNoWormhole')]
+  const ship = actor.ship
+  if (!crossingExit(table.wormholes, positionOf(ship))) return [refusal('crossNotMouth')]
+  const refused = enginesRefusals(actor, 'cross')
+  if (ship.facing !== 'prograde') refused.push(refusal('crossFacing'))
+  const mass = crossingFuel(ship)
+  if (ship.reactionMass < mass)
+    refused.push(refusal('crossFuel', { mass, fuel: ship.reactionMass }))
   return refused
 }
 

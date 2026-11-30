@@ -6,11 +6,13 @@
  * wells, hands one of them a long slide so a screenshot can catch it mid-arc,
  * doubles up two of the sectors so the crowd spread has something to spread,
  * leaves three wrecks on the doubled black hole sector and one on its own,
- * hangs two Escort markers on the player's own ship, and fills in the rest of
+ * hangs two Escort markers on the player's own ship, lays a Wormhole in Now
+ * and a Gamma-ray burst in Coming (or the cards `events` names), and fills in the rest of
  * the contract with the empty values a quiet board has. Positions and stations come from the engine: nothing here is a rule.
  */
 import type { Position, Subsystem } from '@dangerous-inclinations/engine'
 import {
+  EVENT_DECK,
   createInitialStations,
   createGame,
   getStationForPlanet,
@@ -25,6 +27,7 @@ import {
 import {
   crowdShips,
   crowdWrecks,
+  eventMarks,
   quietBoardModel,
   stationMarkers,
   type BoardModel,
@@ -118,7 +121,22 @@ function nameOf(playerId: string): string {
   return SEATS.find(seat => seat.playerId === playerId)?.name ?? playerId
 }
 
-export function createFixtureModel(now = performance.now()): BoardModel {
+/** The deck's two slots the fixture lays out, by card id; null leaves a slot empty. */
+export interface FixtureEvents {
+  now: number | null
+  coming: number | null
+}
+
+/** A Wormhole between the black hole and Alpha in Now, a Gamma-ray burst along Alpha's lanes in Coming. */
+export const FIXTURE_EVENTS: FixtureEvents = {
+  now: EVENT_DECK.find(c => c.kind === 'wormhole')!.id,
+  coming: EVENT_DECK.find(c => c.kind === 'gamma_ray_burst')!.id,
+}
+
+export function createFixtureModel(
+  now = performance.now(),
+  events: FixtureEvents = FIXTURE_EVENTS
+): BoardModel {
   const state = createGame(
     SEATS.map(s => ({ id: s.playerId, name: s.name })),
     42
@@ -270,6 +288,16 @@ export function createFixtureModel(now = performance.now()): BoardModel {
     stations: stationMarkers(stations),
     selectableIds: ['p3'],
     activeLaneIds: ['alpha-b'],
+    events: eventMarks(
+      {
+        now: events.now === null ? null : EVENT_DECK[events.now],
+        coming: events.coming === null ? null : EVENT_DECK[events.coming],
+      },
+      // A Wormhole in Now has just opened its pair.
+      events.now !== null && EVENT_DECK[events.now].kind === 'wormhole'
+        ? [EVENT_DECK[events.now]]
+        : []
+    ),
     onPickTarget: playerId => console.log('[fixture] picked target', playerId),
     colorOf,
     nameOf,

@@ -10,6 +10,8 @@
 import type { GameState, Position, Station, Wreck } from '../models/game.ts'
 import type { SubsystemId } from '../models/subsystems.ts'
 import type { HoldItemKind } from '../models/missions.ts'
+import type { EventCard } from '../models/eventDeck.ts'
+import { nowCard, openWormholeCards } from './eventDeck.ts'
 import { aboard, holdItemKind } from '../models/missions.ts'
 import type { GameView } from './view.ts'
 import type { Seat } from './targeting.ts'
@@ -38,6 +40,10 @@ export interface TurnTable {
   seats: TableSeat[]
   /** Where the acting ship began its turn: it is moored only while it holds that berth. */
   start: Position
+  /** The event card in force this round (RULES §Events), face-up for everyone. */
+  now: EventCard | null
+  /** The Wormholes open on the board, face-up for everyone. */
+  wormholes: EventCard[]
 }
 
 /** Where a seat's ship is, or null when it is not on the board. */
@@ -52,6 +58,8 @@ export function tableOf(state: GameState, start: Position): TurnTable {
     stations: state.stations,
     wrecks: state.wrecks,
     start,
+    now: nowCard(state),
+    wormholes: openWormholeCards(state),
     seats: state.players.map(p => ({
       id: p.id,
       name: p.name,
@@ -73,6 +81,8 @@ export function tableOfView(view: GameView, start: Position): TurnTable {
     stations: view.stations,
     wrecks: view.wrecks,
     start,
+    now: view.eventSlots.now,
+    wormholes: view.openWormholes,
     seats: view.players.map(p => ({
       id: p.id,
       name: p.name,

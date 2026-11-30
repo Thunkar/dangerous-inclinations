@@ -53,6 +53,11 @@ export interface AttackOptions {
   shieldPointsPerEnergy?: number
   /** Disruptor: no damage, a hit breaks the named slot unless a shield is up. */
   disrupts?: boolean
+  /**
+   * A Magnetic storm is in force in the target's well (RULES §Events): its
+   * shields absorb nothing and stop no disruptor.
+   */
+  shieldsDown?: boolean
 }
 
 /**
@@ -70,7 +75,7 @@ export function resolveAttack(
   attackerPlayerId?: string,
   options: AttackOptions = {}
 ): AttackOutcome {
-  const { ignoresShields = false, disrupts = false } = options
+  const { ignoresShields = false, disrupts = false, shieldsDown = false } = options
   const perCube = options.shieldPointsPerEnergy ?? SHIELD_POINTS_PER_ENERGY
   const result = rollToResult(roll, lowestCriticalFace(attacker.subsystems))
 
@@ -91,31 +96,23 @@ export function resolveAttack(
   const events: EventDraft[] = []
   let ship = target
 
-  if (disrupts) return disrupt(ship, targetPlayerId, criticalTarget, roll, result, attackerPlayerId)
+  if (disrupts)
+    return disrupt(
+      ship,
+      targetPlayerId,
+      criticalTarget,
+      roll,
+      result,
+      attackerPlayerId,
+      shieldsDown
+    )
 
   // Shields absorb first, tile by tile in slot order, except laser damage,
   // which goes straight to the hull.
-  const wall = ignoresShields
-    ? { shields: [], toHull: damage }
-    : absorbOnShields(ship.subsystems, damage, perCube)
-  let absorbed = 0
-  for (const { id, absorbed: take, spent } of wall.shields) {
-    // The cubes that absorbed are spent for this player-turn: they stay on
-    // the subsystem (heat at the owner's check, and dumped whole by a
-    // critical that breaks it) but stop nothing more until play passes, when
-    // the wall is whole for the next attacker. The shot's energy goes onto
-    // the owner's track, a point a point absorbed, and is paid at their next
-    // check like anything else carried there.
-    ship = updateSubsystem(ship, id, s => ({ spentThisTurn: s.spentThisTurn + spent }))
-    ship = addHeat(ship, take)
-    const r = revealSubsystem(ship, targetPlayerId, id, 'absorbed')
-    ship = r.ship
-    events.push(...r.events)
-    absorbed += take
-  }
-  const toHull = wall.toHull
-
-  ship = { ...ship, hitPoints: Math.max(0, ship.hitPoints - toHull) }
+  const soaked = soakHit(ship, targetPlayerId, damage, perCube, ignoresShields || shieldsDown)
+  ship = soaked.ship
+  events.push(...soaked.events)
+  const { absorbed, toHull } = soaked
 
   // A critical breaks the slot it named whether or not the shot reached the
   // hull. It used to need `toHull > 0`, which meant shields that held ate the
@@ -140,6 +137,43 @@ export function resolveAttack(
       absorbed,
     },
   }
+}
+
+/**
+ * A hit of `damage` that has landed, meeting the walls and then the hull: a
+ * weapon's once it has rolled, or a hazard's, which does not roll (RULES
+ * §Events). With `bypass` (a laser, or a Magnetic storm) no shield absorbs.
+ */
+export function soakHit(
+  target: ShipState,
+  targetPlayerId: string,
+  damage: number,
+  perCube: number,
+  bypass: boolean
+): { ship: ShipState; events: EventDraft[]; absorbed: number; toHull: number } {
+  const events: EventDraft[] = []
+  let ship = target
+  const wall = bypass
+    ? { shields: [], toHull: damage }
+    : absorbOnShields(ship.subsystems, damage, perCube)
+  let absorbed = 0
+  for (const { id, absorbed: take, spent } of wall.shields) {
+    // The cubes that absorbed are spent for this player-turn: they stay on
+    // the subsystem (heat at the owner's check, and dumped whole by a
+    // critical that breaks it) but stop nothing more until play passes, when
+    // the wall is whole for the next attacker. The shot's energy goes onto
+    // the owner's track, a point a point absorbed, and is paid at their next
+    // check like anything else carried there.
+    ship = updateSubsystem(ship, id, s => ({ spentThisTurn: s.spentThisTurn + spent }))
+    ship = addHeat(ship, take)
+    const r = revealSubsystem(ship, targetPlayerId, id, 'absorbed')
+    ship = r.ship
+    events.push(...r.events)
+    absorbed += take
+  }
+  const toHull = wall.toHull
+  ship = { ...ship, hitPoints: Math.max(0, ship.hitPoints - toHull) }
+  return { ship, events, absorbed, toHull }
 }
 
 /** What one shield takes from a hit, and the cubes that spends. */
@@ -205,10 +239,11 @@ function disrupt(
   criticalTarget: SubsystemId,
   roll: number,
   result: 'hit' | 'critical',
-  attackerPlayerId: string | undefined
+  attackerPlayerId: string | undefined,
+  shieldsDown: boolean
 ): AttackOutcome {
   const shield =
-    result === 'critical'
+    result === 'critical' || shieldsDown
       ? undefined
       : ship.subsystems.find(s => s.type === 'shields' && shieldCubesReady(s) > 0 && !s.isBroken)
   const hitResult: WeaponHitResult = {

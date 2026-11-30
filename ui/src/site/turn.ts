@@ -1,5 +1,5 @@
 /**
- * The turn, in seven steps, and the one step that ends a round.
+ * The turn, in seven steps, then the environmental turn's three that end a round.
  *
  * RULES.md §A Turn is the statement of them; this is that list in the form
  * the cheatsheet and the in-game rules dialog need, so the two cannot
@@ -13,14 +13,14 @@ import {
   fill,
   getMissileStats,
 } from '@dangerous-inclinations/engine'
-import { RADIATOR_DISSIPATION, STATION_SECTORS } from './numbers'
+import { FIRST_NOW_ROUND, RADIATOR_DISSIPATION, STATION_SECTORS } from './numbers'
 import { TURN } from '../text/turn'
 
 export interface TurnStep {
   title: string
   /** The step in full, for the cheatsheet and the rules dialog. */
   blurb: string
-  /** Not part of anyone's turn: it happens once a round, after the last seat has played. */
+  /** The environmental turn's: not anyone's turn, once a round after the last seat has played. */
   roundEnd?: true
 }
 
@@ -53,7 +53,16 @@ export const TURN_STEPS: TurnStep[] = [
     blurb: fill(T.stations.blurb, { drift: STATION_DRIFT }),
     roundEnd: true,
   },
+  { ...T.wrecks, roundEnd: true },
+  {
+    title: T.events.title,
+    blurb: fill(T.events.blurb, { firstNow: FIRST_NOW_ROUND }),
+    roundEnd: true,
+  },
 ]
+
+/** The heading over the environmental turn's steps. */
+export const ENVIRONMENTAL_TURN = TURN.environment
 
 /** The one rule of the opening round, and of a ship's first turn back from Home. */
 export const QUIET_TURN = TURN.quiet

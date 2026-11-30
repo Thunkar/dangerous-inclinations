@@ -8,8 +8,8 @@
  * Every check is the referee's own (game/validators.ts), asked of the table
  * as the view shows it (game/table.ts) and of the acting ship moved along the
  * way the processors move it: a rotation turns it, a coast drifts it (a berth
- * held since the turn began holds), a burn drifts it and changes ring, a jump
- * lands it, a railgun that is not compensated recoils it a ring, and every
+ * held since the turn began holds), a burn drifts it and changes ring (and
+ * fills the tank in a Penrose window), a jump, a fold or a crossing lands it, a railgun that is not compensated recoils it a ring, and every
  * action puts its cubes on the subsystem it uses, so "one thing a turn" and
  * "the engines once a turn" read as the referee reads them. Fuel is spent
  * and scooped in order, never below an empty tank. What the walk cannot know
@@ -48,6 +48,8 @@ import {
   scoopYield,
 } from './movement.ts'
 import { isMooredMidTurn } from './stations.ts'
+import { penroseGain } from './eventDeck.ts'
+import { applyCrossing, crossingExit } from './wormhole.ts'
 import { freePiracyCards, lootFor } from './piracy.ts'
 import { unplacedEscorts, withMarkerOn } from './escort.ts'
 import { seatPosition, tableOfView, type TurnTable } from './table.ts'
@@ -203,7 +205,13 @@ function applyOwn(
     case 'burn': {
       const intensity = action.data.burnIntensity
       const burned = applyBurn(applyOrbitalMovement(ship), intensity, action.data.sectorAdjustment)
-      ship = { ...burned.ship, reactionMass: Math.max(0, burned.ship.reactionMass) }
+      // A Penrose window gives the burn's fuel instead of taking it.
+      const gained = penroseGain(table.now, ship, intensity, action.data.sectorAdjustment)
+      ship = {
+        ...burned.ship,
+        reactionMass:
+          gained === null ? Math.max(0, burned.ship.reactionMass) : ship.reactionMass + gained,
+      }
       ship = useSubsystem(ship, id, 'engines', 'fired', BURN_COSTS[intensity].energy).ship
       break
     }
@@ -222,6 +230,13 @@ function applyOwn(
       const to = { wellId: action.data.wellId, ring: action.data.ring, sector: action.data.sector }
       if (!jumpDriveOf(ship) || !isBoardPosition(to)) break
       ship = applyFold(ship, id, to).ship
+      break
+    }
+    case 'cross': {
+      const to = crossingExit(table.wormholes, positionOf(ship))
+      if (!to) break
+      ship = applyCrossing(ship, id, to).ship
+      ship = { ...ship, reactionMass: Math.max(0, ship.reactionMass) }
       break
     }
     case 'fire_weapon': {

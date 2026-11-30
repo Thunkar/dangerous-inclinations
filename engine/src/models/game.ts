@@ -232,7 +232,7 @@ const actionId = z.string().min(1)
 const actionInt = z.number().int().finite()
 const actionBase = {
   playerId: actionId,
-  /** Tactical actions (power/rotate/move/fire/scan/jump/seize/survey/salvage/escort_mark) execute in sequence order; clients number them from 1. */
+  /** Tactical actions (power/rotate/move/fire/scan/jump/fold/cross/seize/survey/salvage/escort_mark) execute in sequence order; clients number them from 1. */
   sequence: z.number().int().finite().positive().optional(),
 }
 
@@ -343,6 +343,20 @@ const FoldActionSchema = z
         sector: actionInt,
       })
       .strict(),
+  })
+  .strict()
+
+/**
+ * A wormhole crossing (RULES §Events, Wormhole): the turn's move, from a
+ * sector of an open wormhole's mouth to the same ring and sector of the
+ * other, facing prograde. Where it lands is fixed by where the ship is, so it
+ * names nothing.
+ */
+const CrossActionSchema = z
+  .object({
+    ...actionBase,
+    type: z.literal('cross'),
+    data: z.object({}).strict(),
   })
   .strict()
 
@@ -458,6 +472,7 @@ export const PlayerActionSchema = z.discriminatedUnion('type', [
   ScanActionSchema,
   WellTransferActionSchema,
   FoldActionSchema,
+  CrossActionSchema,
   RepairActionSchema,
   DockSaleActionSchema,
   EscortMarkActionSchema,
@@ -474,6 +489,7 @@ export type FireWeaponAction = z.infer<typeof FireWeaponActionSchema>
 export type ScanAction = z.infer<typeof ScanActionSchema>
 export type WellTransferAction = z.infer<typeof WellTransferActionSchema>
 export type FoldAction = z.infer<typeof FoldActionSchema>
+export type CrossAction = z.infer<typeof CrossActionSchema>
 export type RepairAction = z.infer<typeof RepairActionSchema>
 export type DockSaleAction = z.infer<typeof DockSaleActionSchema>
 export type EscortMarkAction = z.infer<typeof EscortMarkActionSchema>
@@ -496,6 +512,7 @@ export const MOVE_ACTION_TYPES: ReadonlySet<PlayerAction['type']> = new Set([
   'burn',
   'well_transfer',
   'fold',
+  'cross',
 ])
 
 /** Standing orders: named with the turn and settled at its end, so they carry no sequence. */
@@ -574,6 +591,22 @@ export interface Wreck {
 }
 
 /**
+ * The round event deck as it lies on the table (RULES §Events), by card id
+ * (`models/eventDeck.ts`). The draw pile's order is hidden; Coming and Now
+ * are face-up.
+ */
+export interface EventDeckState {
+  /** Face down, the top card first. */
+  draw: number[]
+  /** Face up, the last card discarded last. Reshuffled into `draw` when it runs out. */
+  discard: number[]
+  /** The card in force next round. */
+  coming: number | null
+  /** The card in force this round. */
+  now: number | null
+}
+
+/**
  * Dynamic game state. Static data (wells, lanes, configs) lives in constants.
  * The state carries no log: `executeTurn` returns the events of each turn and
  * callers (server, sim, recording) keep the history.
@@ -597,8 +630,25 @@ export interface GameState {
    * the simulator may set another number to measure it.
    */
   pointsToWin: number
+  /**
+   * Whether the table plays with the round event deck (RULES §Events). On at
+   * a table; the simulator may switch it off to measure it.
+   */
+  events: boolean
+  eventDeck: EventDeckState
+  /**
+   * The Wormholes open on the board, by card id, sorted (RULES §Events): a
+   * Wormhole's mouths open when it reaches Now and stay open until a Collapse.
+   */
+  openWormholes: number[]
   // Determinism
   rngSeed: number
   rngState: number
+  /**
+   * The event deck's own random stream, seeded from the game's seed: its
+   * shuffles never draw from `rngState`, so a game with the deck off, or
+   * with a card swapped, rolls every other die the same.
+   */
+  eventRngState: number
   nextEntityId: number
 }

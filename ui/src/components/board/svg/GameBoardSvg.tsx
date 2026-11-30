@@ -52,6 +52,7 @@ import {
   SectorPicker,
 } from './layers/OverlaysLayer'
 import { EffectsLayer } from './layers/EffectsLayer'
+import { EventsLayer } from './layers/EventsLayer'
 
 const MIN_ZOOM = 0.55
 const MAX_ZOOM = 3.5
@@ -326,6 +327,7 @@ export function GameBoardSvg({
         <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
           <WellsLayer />
           <LanesLayer highlightIds={model.activeLaneIds} />
+          <EventsLayer events={model.events} />
           <RangeOverlay cells={model.rangeCells} />
           <MarkersLayer stations={model.stations} homes={model.homes} />
           <WrecksLayer wrecks={model.wrecks} now={now} />

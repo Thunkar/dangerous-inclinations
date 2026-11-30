@@ -698,6 +698,30 @@ export function eventToBeat(
         mark(event.playerId, `FOLD · −${event.massSpent} fuel`, 'good', { at: event.to })
         return BEAT.fold
       }
+      // A wormhole crossing: mouth to mouth, the fold's wormhole in the mouths' red.
+      case 'crossed': {
+        const facing = board.ships[event.playerId]?.facing ?? facingIn(next, event.playerId)
+        moveShip(event.playerId, event.to, 'fold', facing, BEAT.fold)
+        effects.push({
+          kind: 'wormhole',
+          playerId: event.playerId,
+          from: event.from,
+          to: event.to,
+          facing: facing ?? 'prograde',
+          color: TABLE.event,
+          duration: BEAT.fold,
+        })
+        mark(event.playerId, `CROSS · −${event.massSpent} fuel`, 'good', { at: event.to })
+        return BEAT.fold
+      }
+      case 'penrose_fuel':
+        mark(event.playerId, `PENROSE +${event.amount} fuel`, 'good', { offset: { x: 0, y: -14 } })
+        return BEAT.small
+      // The card in force where a turn ends, at the check: its heat, or a tidal hit.
+      case 'hazard_hit':
+        if (event.toHull > 0) mark(event.playerId, `TIDAL −${event.toHull} HULL`, 'damage')
+        else if (event.heat > 0) mark(event.playerId, `HAZARD +${event.heat} HEAT`, 'heat')
+        return BEAT.small
       case 'fuel_scooped':
         mark(event.playerId, `SCOOP +${event.amount} fuel`, 'good', { offset: { x: 0, y: -14 } })
         return BEAT.small
@@ -945,6 +969,9 @@ export function eventToBeat(
         // where the ship died.
         board.wrecks = [...board.wrecks, { id: event.wreckId, position: event.at }]
         return BEAT.small
+      case 'derelict_appeared':
+        board.wrecks = [...board.wrecks, { id: event.wreckId, position: event.at }]
+        return BEAT.small
       case 'data_acquired':
         // Private to the ship that took it. A scan's data is the `scanned`
         // beat's; a survey is a step of its own, marked where the ship is then.
@@ -1073,6 +1100,7 @@ export function shotFor(state: BeatState, next: GameView, event: GameEvent): Sho
   })
   switch (event.type) {
     case 'folded':
+    case 'crossed':
       return { kind: 'fold', playerId: event.playerId, from: at(event.playerId), to: event.to }
     case 'coasted':
     case 'burned':

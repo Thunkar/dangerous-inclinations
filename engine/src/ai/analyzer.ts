@@ -12,6 +12,8 @@
  * {@link suspectedWeapon}).
  */
 import type { Player, Position, Station } from '../models/game.ts'
+import type { EventCard } from '../models/eventDeck.ts'
+import { shieldsDown } from '../game/eventDeck.ts'
 import type { Subsystem, SubsystemType } from '../models/subsystems.ts'
 import { getSubsystemConfig, isWeaponType, SHIELD_POINTS_PER_ENERGY } from '../models/subsystems.ts'
 import type { GameView, PlayerView, SlotView } from '../game/view.ts'
@@ -211,7 +213,8 @@ function analyzeOpponent(
   player: PlayerView,
   myPosition: Position,
   stations: Station[],
-  pointsToWin: number
+  pointsToWin: number,
+  now: EventCard | null
 ): Opponent {
   const ship = player.ship!
   const position = positionOf(ship)
@@ -259,7 +262,10 @@ function analyzeOpponent(
     safeAtBerth: isMooredAt(stations, position),
     knownWeapons,
     unknownSlots,
-    shieldAbsorption: shieldAbsorption(player.slots),
+    // A Magnetic storm in their well leaves their walls nothing to stop
+    // this turn's volley (RULES §Events).
+    stormed: shieldsDown(now, position),
+    shieldAbsorption: shieldsDown(now, position) ? 0 : shieldAbsorption(player.slots),
     threat: Math.min(1, threatInRange / FULL_THREAT_DAMAGE),
     danger: assessDanger(player, position, stations, pointsToWin),
   }
@@ -272,7 +278,9 @@ export function analyzeSituation(view: GameView, parameters: BotParameters): Tac
 
   const opponents = view.players
     .filter(p => !p.isMe && p.hasDeployed && p.ship && !p.ship.isDestroyed)
-    .map(p => analyzeOpponent(p, status.position, view.stations, view.pointsToWin))
+    .map(p =>
+      analyzeOpponent(p, status.position, view.stations, view.pointsToWin, view.eventSlots.now)
+    )
 
   // The bot reads its own position in the race with exactly the formula it
   // uses on everyone else, so "am I ahead of them?" is one comparison.

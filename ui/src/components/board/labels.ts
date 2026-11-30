@@ -6,7 +6,8 @@
  */
 import type { Position, TransferLane } from '@dangerous-inclinations/engine'
 import { fill, getWellName } from '@dangerous-inclinations/engine'
-import type { HomeMarker, ShipToken, StationMarker } from './model'
+import type { EventMarks, HomeMarker, ShipToken, StationMarker } from './model'
+import { eventWords } from '../../site/events/EventCard'
 import { placeLabel } from '../../utils/route'
 import { BOARD_TEXT as T } from '../../text/board'
 
@@ -45,6 +46,12 @@ export function stationLabel(station: Pick<StationMarker, 'planetId' | 'soldBy'>
 
 export function deployLabel(position: Position): string {
   return fill(T.deploy, { place: placeLabel(position) })
+}
+
+/** What an event card's marks say on hover: its slot, its name and its rule as printed. */
+export function eventLabel(marks: Pick<EventMarks, 'slot' | 'cardId'>): string {
+  const words = eventWords(marks.cardId)
+  return fill(T.event[marks.slot], { name: words.name, rule: words.rule })
 }
 
 export function routeCellLabel(position: Position): string {

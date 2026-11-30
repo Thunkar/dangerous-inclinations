@@ -1,33 +1,18 @@
 /**
- * The standing benchmark: one markdown page describing how the rules as they
- * stand actually play, at every seat count worth playing.
+ * The benchmark page: one markdown page describing how the rules as they
+ * stand actually play, at every seat count worth playing, read off the
+ * natural section's games.
  *
- *   yarn bench                          # 120 games per seat count
- *   yarn bench --quick                  # 40 games per seat count
- *   yarn bench --players=3,4            # only these seat counts
- *   yarn bench --minutes=1              # table time at this pace per turn
- *   yarn bench --output=docs/bench-2026-09-18.md
- *   yarn bench --rules=pointsToWin=4   # a page played under a proposed rule
- *   yarn bench --bot=aggressiveness=0.8,targetPreference=weakest  # a page played by bots told to think differently
- *   yarn bench --tiles=radiator.dissipationBonus=3  # a page played with a tile changed
- *   yarn bench --loadouts=gunship=railgun/laser,laser,shields,radiator  # a page played with a preset changed
- *
- * An unknown flag stops the run: a typo is a page stamped with rules it was
- * not played under.
- *
- * It exists to be diffed. Every run stamps the rules it was played under at
+ * It exists to be diffed. Every page stamps the rules it was played under at
  * the top, so two pages side by side say what changed and what it did, which
  * is the only way to tell a rule that helped from a rule that merely moved the
  * numbers around. Keep the games and the seeds the same between runs and the
  * comparison is honest; change them and it is not.
  *
- * It is a description, not a gate: nothing here fails a build. `yarn balance`
- * is the regression suite with flags and an exit code.
+ * It is a description, not a gate: nothing here fails a build. The balance
+ * table is the report with flags and an exit code.
  */
-import { cpus } from 'node:os'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
-import { BLACKHOLE_RINGS, PLANET_RINGS, STATION_RING } from '../models/gravityWells.ts'
+import { BLACKHOLE_RINGS, PLANET_RINGS, STATION_RING } from '../../models/gravityWells.ts'
 import {
   DEFAULT_POINTS_TO_WIN,
   PRIMARIES_PER_PLAYER,
@@ -37,43 +22,28 @@ import {
   SECONDARY_KINDS_PRINTED,
   MISSION_POINTS,
   type MissionType,
-} from '../models/missions.ts'
+} from '../../models/missions.ts'
 import {
   DEFAULT_DISSIPATION_CAPACITY,
   MAX_HEAT,
   MAX_PLAYERS,
   MIN_PLAYERS,
   STARTING_HIT_POINTS,
-} from '../models/game.ts'
+} from '../../models/game.ts'
 import {
   INTERCEPT_HEAT,
   SHIELD_POINTS_PER_ENERGY,
   SUBSYSTEM_CONFIGS,
   interceptsPerRack,
-} from '../models/subsystems.ts'
-import { runBatch, type BatchResult } from './batch.ts'
-import { CARD_LABEL, LEAD_CHECK_ROUND } from './stats.ts'
-import { FIRST_STEP } from './cardFunnel.ts'
-import {
-  OVERRIDE_LABEL,
-  applyOverrides,
-  describeOverrides,
-  parseOverrideFlag,
-  splitFlag,
-  type Overrides,
-} from './overrides.ts'
+} from '../../models/subsystems.ts'
+import type { BatchResult } from '../batch.ts'
+import { CARD_LABEL, LEAD_CHECK_ROUND } from '../stats.ts'
+import { FIRST_STEP } from '../cardFunnel.ts'
+import { OVERRIDE_LABEL, describeOverrides } from '../overrides.ts'
+import type { Played, SectionStamp, Stamp } from './run.ts'
 
-const DEFAULT_GAMES = 120
-const QUICK_GAMES = 40
-const DEFAULT_PLAYERS = [3, 4, 5, 6]
-const BASE_SEED = 20000
-/**
- * High enough that a game ends because someone won, not because the simulator
- * gave up: an unfinished game would flatter every length in the table.
- */
-const MAX_TURNS_PER_PLAYER = 150
 /** Minutes a human turn takes, for the table-time column. */
-const DEFAULT_MINUTES_PER_TURN = 1
+export const DEFAULT_MINUTES_PER_TURN = 1
 
 /** Primaries first, then the one-point cards, as the tables read them. */
 const TYPES: MissionType[] = [
@@ -87,53 +57,12 @@ const TYPES: MissionType[] = [
   'salvage',
 ]
 
-interface Args {
-  games: number
+/** What the page is drawn from: the natural section's stamp and its seat counts. */
+interface Page {
+  stamp: Stamp
+  natural: SectionStamp
   players: number[]
   minutesPerTurn: number
-  workers: number
-  output?: string
-  /** Experiment-only overrides, stamped on the page (see sim/overrides.ts). */
-  overrides: Overrides
-}
-
-function fail(message: string): never {
-  process.stderr.write(`[bench] ${message}\n`)
-  process.exit(2)
-}
-
-function parseArgs(argv: string[]): Args {
-  const args: Args = {
-    games: DEFAULT_GAMES,
-    players: DEFAULT_PLAYERS,
-    minutesPerTurn: DEFAULT_MINUTES_PER_TURN,
-    workers: Math.max(1, cpus().length - 1),
-    overrides: {},
-  }
-  for (const raw of argv) {
-    const flag = splitFlag(raw)
-    if (!flag) fail(`Unknown argument ${raw}`)
-    const { key, value } = flag
-    if (parseOverrideFlag(key, value, args.overrides)) continue
-    const num = () => {
-      const n = Number(value)
-      if (!Number.isFinite(n)) fail(`--${key} must be a number`)
-      return n
-    }
-    if (key === 'quick') args.games = QUICK_GAMES
-    else if (key === 'games') args.games = num()
-    else if (key === 'workers') args.workers = num()
-    else if (key === 'minutes') args.minutesPerTurn = num()
-    else if (key === 'output') args.output = value
-    else if (key === 'players') {
-      args.players = value.split(',').map(n => Number(n))
-      const bad = args.players.filter(
-        n => !Number.isInteger(n) || n < MIN_PLAYERS || n > MAX_PLAYERS
-      )
-      if (bad.length) fail(`--players takes ${MIN_PLAYERS} to ${MAX_PLAYERS}, got ${value}`)
-    } else fail(`Unknown flag --${key}`)
-  }
-  return args
 }
 
 const pct = (x: number) => `${Math.round(100 * x)}%`
@@ -344,15 +273,15 @@ function handShapeRows(batches: BatchResult[]) {
 }
 
 /** What this run's games were created playing to. */
-function pointsToWin(args: Args): number {
-  return args.overrides.rules?.pointsToWin ?? DEFAULT_POINTS_TO_WIN
+function pointsToWin(page: Page): number {
+  return page.natural.rules.pointsToWin ?? DEFAULT_POINTS_TO_WIN
 }
 
 /**
  * How games unfold: one row per measure, one column per seat count, every
  * number read off the events of the games in that column.
  */
-function unfoldingTable(args: Args, batches: BatchResult[]): string[] {
+function unfoldingTable(page: Page, batches: BatchResult[]): string[] {
   const cols = batches.map(b => b.aggregate.unfolding)
   const row = (label: string, cell: (u: (typeof cols)[number]) => string) =>
     `| ${label} | ${cols.map(cell).join(' | ')} |`
@@ -362,8 +291,8 @@ function unfoldingTable(args: Args, batches: BatchResult[]): string[] {
   return [
     '## How games unfold',
     '',
-    `| measure | ${args.players.map(n => `${n} seats`).join(' | ')} |`,
-    `|---|${args.players.map(() => '---|').join('')}`,
+    `| measure | ${page.players.map(n => `${n} seats`).join(' | ')} |`,
+    `|---|${page.players.map(() => '---|').join('')}`,
     row('Lead changes per game', u => `${u.leadChangesPerGame}`),
     row(
       `Won by a seat not leading at round ${LEAD_CHECK_ROUND}`,
@@ -404,14 +333,14 @@ function unfoldingTable(args: Args, batches: BatchResult[]): string[] {
   ]
 }
 
-function render(args: Args, rows: SeatRow[], batches: BatchResult[]): string {
+function render(page: Page, rows: SeatRow[], batches: BatchResult[]): string {
   const out: string[] = []
-  const today = new Date().toISOString().slice(0, 10)
+  const today = page.stamp.date
 
   out.push(`# Benchmark (${today})`)
   out.push('')
   out.push(
-    `${args.games} games per seat count, seeds ${BASE_SEED}+, bots choosing their own hands and hulls.`
+    `${page.natural.games} games per seat count, seeds ${page.natural.baseSeed}+, bots choosing their own hands and hulls.`
   )
   out.push('')
   out.push('**Rules in force**')
@@ -420,7 +349,7 @@ function render(args: Args, rows: SeatRow[], batches: BatchResult[]): string {
   out.push('|---|---|')
   // The value the run was played to: `--rules=pointsToWin=` is dealt into
   // every game of the batch, so the page stamps what the games actually used.
-  out.push(`| Points to win | ${pointsToWin(args)} |`)
+  out.push(`| Points to win | ${pointsToWin(page)} |`)
   out.push(
     `| Card values | ${TYPES.map(t => `${CARD_LABEL[t]} ${MISSION_POINTS[t]}`).join(', ')} |`
   )
@@ -449,10 +378,10 @@ function render(args: Args, rows: SeatRow[], batches: BatchResult[]): string {
   out.push(
     `| Ballistic rack | rolls at up to ${interceptsPerRack()} missiles a turn while powered; answering is ${INTERCEPT_HEAT} heat on the track, however many |`
   )
-  out.push(`| Table time assumes | ${args.minutesPerTurn} min per player-turn |`)
+  out.push(`| Table time assumes | ${page.minutesPerTurn} min per player-turn |`)
   // A page run under any override is not the standing benchmark: say so where
   // the reader looks first, or two pages get diffed as if they were.
-  for (const [flag, text] of describeOverrides(args.overrides))
+  for (const [flag, text] of describeOverrides(page.stamp.overrides))
     out.push(`| ${OVERRIDE_LABEL[flag]} | ${text} |`)
   out.push('')
 
@@ -466,7 +395,7 @@ function render(args: Args, rows: SeatRow[], batches: BatchResult[]): string {
     out.push(
       `| ${r.players} | ${pct(r.decided)} | ${r.roundsMedian} | ${r.roundsP75} | ${tableTime(
         r.turns,
-        args.minutesPerTurn
+        page.minutesPerTurn
       )} | ${r.kills} | ${r.cards} | ${r.points} | ${pct(r.burn)} | ${pct(r.scoop)} | ${pct(
         r.firing
       )} | ${pct(r.lost)} | ${r.seatSpread} | ${r.notes} |`
@@ -480,7 +409,7 @@ function render(args: Args, rows: SeatRow[], batches: BatchResult[]): string {
   )
   out.push('')
 
-  out.push(...unfoldingTable(args, batches))
+  out.push(...unfoldingTable(page, batches))
 
   out.push('## Hands the bots kept')
   out.push('')
@@ -496,7 +425,7 @@ function render(args: Args, rows: SeatRow[], batches: BatchResult[]): string {
   out.push('')
   out.push(
     '_Every hand is one primary and three secondaries, which is five points held for the ' +
-      `${pointsToWin(args)} that win, so the row is the primary a seat took and what it took beside ` +
+      `${pointsToWin(page)} that win, so the row is the primary a seat took and what it took beside ` +
       'it. A hand nobody keeps is a plan the table never tested._'
   )
   out.push('')
@@ -539,36 +468,26 @@ function render(args: Args, rows: SeatRow[], batches: BatchResult[]): string {
   return out.join('\n')
 }
 
-async function main() {
-  const args = parseArgs(process.argv.slice(2))
-  // In this process for the stamp the page prints; the workers that play the
-  // games get the same overrides with every job.
-  applyOverrides(args.overrides)
-  const rows: SeatRow[] = []
-  const batches: BatchResult[] = []
-
-  for (const players of args.players) {
-    process.stderr.write(`[bench] ${players} seats, ${args.games} games...\n`)
-    const batch = await runBatch({
-      games: args.games,
-      botCount: players,
-      baseSeed: BASE_SEED,
-      maxTurns: MAX_TURNS_PER_PLAYER * players,
-      workers: args.workers,
-      rules: args.overrides.rules,
-      overrides: args.overrides,
-    })
-    batches.push(batch)
-    rows.push(seatRow(players, batch))
+/** The page, or null when no natural row was played. */
+export function benchmarkReport(
+  stamp: Stamp,
+  played: Map<string, Played>,
+  minutesPerTurn: number
+): string | null {
+  const natural = [...played.values()]
+    .filter(p => p.row.section === 'natural')
+    .sort((a, b) => a.row.players - b.row.players)
+  if (natural.length === 0 || !stamp.sections.natural) return null
+  const page: Page = {
+    stamp,
+    natural: stamp.sections.natural,
+    players: natural.map(p => p.row.players),
+    minutesPerTurn,
   }
-
-  const page = render(args, rows, batches)
-  if (args.output) {
-    mkdirSync(dirname(args.output), { recursive: true })
-    writeFileSync(args.output, page + '\n')
-    process.stderr.write(`[bench] wrote ${args.output}\n`)
-  }
-  process.stdout.write(page + '\n')
+  const batches = natural.map(p => p.batch)
+  return render(
+    page,
+    natural.map(p => seatRow(p.row.players, p.batch)),
+    batches
+  )
 }
-
-await main()

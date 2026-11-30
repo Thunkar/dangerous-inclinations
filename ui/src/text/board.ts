@@ -26,6 +26,12 @@ export const BOARD_TEXT = {
   deploy: 'Place your ship here · {place}. This sector becomes your Home.',
   routeCell: 'Route to {place}',
   foldCell: 'Fold to {place}',
+  /** An event card's marks on the board: the card in force, and the one a round ahead. */
+  event: {
+    now: 'Now · {name}: {rule}',
+    coming: 'Coming next round · {name}: {rule}',
+    open: 'Open until a Collapse · {name}: {rule}',
+  },
   lane: {
     outbound: '{planet} lane {letter} · one way: jump from Black Hole {from} to {planet} {to}',
     inbound: '{planet} lane {letter} · one way: jump from {planet} {from} to Black Hole {to}',

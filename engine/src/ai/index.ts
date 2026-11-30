@@ -139,6 +139,8 @@ function summarizeAction(action: PlayerAction): string {
     }
     case 'fold':
       return `Fold to ${action.data.wellId} R${action.data.ring} S${action.data.sector}`
+    case 'cross':
+      return 'Cross the wormhole'
     case 'repair':
       return `Repair ${action.data.subsystemId} if cold`
     case 'dock_sale':

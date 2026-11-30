@@ -47,6 +47,7 @@ import {
   walkTurn,
 } from '@dangerous-inclinations/engine'
 import {
+  crossTarget,
   foldTargets,
   moveReadiness,
   planActions,
@@ -71,6 +72,7 @@ import {
   makeGameState,
   makePlayer,
   piracyMission,
+  withEventNow,
   salvageMission,
   surveyMission,
   tankerMission,
@@ -186,6 +188,9 @@ function planOf(player: Player, actions: PlayerAction[]): Plan {
           kind: 'move',
           move: { kind: 'fold', to: { ...action.data } },
         })
+        break
+      case 'cross':
+        steps.push({ id: id(), kind: 'move', move: { kind: 'cross' } })
         break
     }
   }
@@ -1364,5 +1369,106 @@ describe('a fold', () => {
     const steps = [foldTo({ wellId: BH, ring: 1, sector: 7 })]
     const { view, me, errors } = judgeFold(state, steps)
     expect(moveReadiness(view, me, steps, {}).foldReady.ok).toBe(errors.length === 0)
+  })
+})
+
+/**
+ * The event card in force (RULES §Events) as the plan reads it: a Wormhole's
+ * crossing is a move the referee takes from a mouth and refuses elsewhere,
+ * a hazard where the turn ends is billed as the referee bills it, and a
+ * Penrose window fills the tank the plan projects as the referee fills it.
+ */
+describe('the event in force', () => {
+  const NO_EXTRAS: PlanExtras = { repair: null, dockSale: null }
+  const game = (from: Position, kind: Parameters<typeof withEventNow>[1], fuel?: number) => {
+    const state = makeGameState([
+      makePlayer('p1', from),
+      makePlayer('p2', { wellId: BH, ring: 5, sector: 12 }),
+    ])
+    return withEventNow(
+      fuel === undefined ? state : withShip(state, 'p1', { reactionMass: fuel }),
+      kind
+    )
+  }
+  const move = (choice: MoveChoice): PlanStep[] => [{ id: id(), kind: 'move', move: choice }]
+  const judgeTurn = (state: GameState, steps: PlanStep[]) => {
+    const view = viewFor(state, 'p1')
+    const me = view.me!
+    const preview = previewPlan(view, me, steps, {})
+    const result = executeTurn(structuredClone(state), planActions(me, steps, preview, NO_EXTRAS))
+    const after = result.gameState.players.find(p => p.id === 'p1')!
+    return { view, me, preview, errors: result.errors ?? [], result, after }
+  }
+
+  it.each<[string, Position, boolean]>([
+    ['from a mouth', { wellId: BH, ring: 3, sector: 5 }, true],
+    ['from the far end of a mouth', { wellId: BH, ring: 3, sector: 6 }, true],
+    ['off the mouths', { wellId: BH, ring: 3, sector: 9 }, false],
+    ['on the mouth sectors of another ring', { wellId: BH, ring: 4, sector: 5 }, false],
+  ])('takes a crossing %s exactly when the engine does', (_label, from, legal) => {
+    const state = game(from, 'wormhole')
+    const steps = move({ kind: 'cross' })
+    const { view, me, preview, errors, after } = judgeTurn(state, steps)
+    expect(moveReadiness(view, me, steps, {}).crossReady.ok).toBe(legal)
+    expect(preview.issues.length === 0).toBe(legal)
+    expect(errors.length === 0).toBe(legal)
+    if (legal) {
+      const out = crossTarget(view, from)!
+      expect(samePosition(preview.finalPosition.position, out)).toBe(true)
+      expect(samePosition(after.ship, out)).toBe(true)
+    }
+  })
+
+  it.each<[string, 'prograde' | 'retrograde', boolean]>([
+    ['facing prograde', 'prograde', false],
+    ['facing retrograde, its rotation put in first', 'retrograde', true],
+  ])(
+    'takes a crossing of a pair still open after its card left Now, %s',
+    (_label, facing, rotates) => {
+      const pair = withEventNow(makeGameState([]), 'wormhole').openWormholes
+      const state = {
+        ...game({ wellId: BH, ring: 3, sector: 5, facing } as Position, 'quiet_sky'),
+        openWormholes: pair,
+      }
+      const view = viewFor(state, 'p1')
+      expect(moveReadiness(view, view.me!, move({ kind: 'cross' }), {}).crossReady.ok).toBe(true)
+      const steps: PlanStep[] = [
+        ...(rotates ? [{ id: id(), kind: 'rotate' } as PlanStep] : []),
+        ...move({ kind: 'cross' }),
+      ]
+      const { errors, after } = judgeTurn(state, steps)
+      expect(errors).toEqual([])
+      expect(after.ship).toMatchObject({ wellId: ALPHA, ring: 3, sector: 5, facing: 'prograde' })
+    }
+  )
+
+  it('offers no crossing while no wormhole is open', () => {
+    const state = game({ wellId: BH, ring: 3, sector: 5 }, 'quiet_sky')
+    const view = viewFor(state, 'p1')
+    expect(crossTarget(view, view.me!.ship)).toBeNull()
+    expect(moveReadiness(view, view.me!, move({ kind: 'cross' }), {}).crossReady.ok).toBe(false)
+  })
+
+  it.each<[string, Position, Parameters<typeof withEventNow>[1], boolean]>([
+    ['a burst', { wellId: BH, ring: 3, sector: 1 }, 'gamma_ray_burst', true],
+    ['tidal disruption', { wellId: BH, ring: 1, sector: 0 }, 'tidal_disruption', true],
+    ['no tide above ring 1', { wellId: BH, ring: 2, sector: 0 }, 'tidal_disruption', false],
+    ['no hazard where the turn ends', { wellId: BH, ring: 3, sector: 9 }, 'gamma_ray_burst', false],
+  ])('bills %s as the engine does', (_label, from, kind, hits) => {
+    const { preview, result } = judgeTurn(game(from, kind), move({ kind: 'coast', scoop: false }))
+    const hit = result.events.find(e => e.type === 'hazard_hit')
+    expect(hit !== undefined).toBe(hits)
+    expect(preview.hazard).toEqual(
+      hit?.type === 'hazard_hit' ? { kind: hit.kind, heat: hit.heat, hull: hit.toHull } : null
+    )
+  })
+
+  it('projects the fuel a Penrose window gives as the engine gives it', () => {
+    const state = game({ wellId: BH, ring: 2, sector: 0 }, 'penrose_window', 4)
+    const steps = move({ kind: 'burn', intensity: 'medium', adjustment: 0 })
+    const { preview, errors, after } = judgeTurn(state, steps)
+    expect(errors).toEqual([])
+    expect(after.ship.reactionMass).toBeGreaterThan(4)
+    expect(preview.projectedFuel).toBe(after.ship.reactionMass)
   })
 })

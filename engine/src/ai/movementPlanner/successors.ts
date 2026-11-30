@@ -29,6 +29,8 @@ import {
 } from '../../models/gravityWells.ts'
 import { driftPosition, ringVelocity, wrapSector } from '../../game/geometry.ts'
 import { ringAfter } from '../../game/movement.ts'
+import type { EventCard } from '../../models/eventDeck.ts'
+import { crossingExit } from '../../game/wormhole.ts'
 import type { OrientedPosition, MovementActionType } from './types.ts'
 
 export interface SuccessorInfo {
@@ -49,6 +51,31 @@ export interface SuccessorOptions {
   hasFuelScoop?: boolean
   /** A compressor cheapens a jump's own mass (never its phasing). */
   hasFuelCompressor?: boolean
+  /**
+   * The event card in force on this turn of the route (RULES §Events): a
+   * Penrose window pays an outward burn from its rings instead of charging
+   * it.
+   */
+  event?: EventCard | null
+  /** The wormholes open on this turn of the route: each offers a crossing from a mouth. */
+  wormholes?: readonly EventCard[]
+  /** No crossing this turn (a quiet turn). */
+  noCrossing?: boolean
+}
+
+/** Whether a Penrose window pays a burn from `position` to `destRing` (an outward burn from its rings). */
+function penrosePays(
+  event: EventCard | null | undefined,
+  position: OrientedPosition,
+  destRing: number
+) {
+  return (
+    event?.kind === 'penrose_window' &&
+    event.place.kind === 'cells' &&
+    event.place.wellId === position.wellId &&
+    event.place.rings.includes(position.ring) &&
+    destRing > position.ring
+  )
 }
 
 /**
@@ -74,14 +101,18 @@ export function getSuccessors(
   const adjustmentRange = getAdjustmentRange(velocity)
   for (const intensity of BURN_INTENSITIES) {
     const burnCost = BURN_COSTS[intensity]
-    if (burnCost.mass > availableMass) continue
 
     for (const facing of ['prograde', 'retrograde'] as const) {
       const destRing = ringAfter({ ...position, facing }, burnCost.rings)
       if (destRing === null) continue
+      // A Penrose window gives the burn's fuel instead of taking it: negative
+      // mass, as a scoop's coast, which the search caps at a full tank.
+      const penrose = penrosePays(options.event, position, destRing)
+      if (!penrose && burnCost.mass > availableMass) continue
 
       for (let adj = adjustmentRange.min; adj <= adjustmentRange.max; adj++) {
-        const massCost = calculateBurnMassCost(burnCost.mass, adj)
+        const cost = calculateBurnMassCost(burnCost.mass, adj)
+        const massCost = penrose ? -cost : cost
         if (massCost > availableMass) continue
         results.push({
           position: {
@@ -129,6 +160,20 @@ export function getSuccessors(
         })
       }
     }
+  }
+
+  // A wormhole crossing, last so a route of the same length without one wins
+  // ties: mouth to the same sector of the other mouth, no drift, made facing
+  // prograde for an unphased jump's fuel.
+  const exit = options.noCrossing ? null : crossingExit(options.wormholes ?? [], position)
+  const crossingMass = calculateJumpMassCost(0, options.hasFuelCompressor === true)
+  if (exit && crossingMass <= availableMass) {
+    results.push({
+      position: { ...exit, facing: 'prograde' },
+      actionType: 'cross',
+      sectorAdjustment: 0,
+      massCost: crossingMass,
+    })
   }
 
   return results

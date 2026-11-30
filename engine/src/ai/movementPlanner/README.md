@@ -18,9 +18,9 @@ Because the same code is used by the AI _and_ by the UI, it has to be both **cor
 
 The planner accepts two flavours of target:
 
-| Flavour | Use case | Position over time |
-|---|---|---|
-| **Static** | A fixed orbital position the bot wants to reach (e.g. a deployment point, a sector chosen in the UI, a transfer-point hop). | Constant. |
+| Flavour     | Use case                                                                                                                                                  | Position over time                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| **Static**  | A fixed orbital position the bot wants to reach (e.g. a deployment point, a sector chosen in the UI, a transfer-point hop).                               | Constant.                                        |
 | **Dynamic** | A target that moves with time. Stations advance one sector‑per‑round; intercept points lead a moving ship; future extensions could include hostile ships. | A function `positionAt(turn) → OrbitalPosition`. |
 
 These flavours share an interface ([`PlannerTarget`](targets.ts)), so consumers don't care which one they're using:
@@ -155,31 +155,35 @@ Negative weights break ordinary shortest-path. The reverse BFS handles this with
 
 Mass is also the reason planning can return `null`: a path that exists in pure-time terms might be infeasible because the bot doesn't have the fuel.
 
+### The event deck
+
+A route planned with the event cards in force (`PlannerAvoid.events`, which the bots set from the view's Coming and Now) reads Now on its first turn and Coming on its second, and nothing after. A Penrose window makes an outward burn from its rings a gain (negative mass, like a scoop's coast, capped at the tank). A Wormhole adds a `cross` successor from a mouth: 1 fuel, no drift, facing kept, listed last so a route of the same length without it wins. Only the forward search knows the turn, so the reverse search plans as if the deck were off. The UI's route planner passes no events.
+
 ---
 
 ## Files
 
-| File | Role |
-|---|---|
-| [`index.ts`](index.ts) | Public exports + ship-state convenience wrappers (`planFromShip`, `planStationMeetUp`, `estimateTurnsToTarget`). |
-| [`planner.ts`](planner.ts) | Reverse BFS for static targets. Also `planMovementAlternatives`. |
-| [`forward.ts`](forward.ts) | Forward, time-layered BFS. The thing dynamic targets need. |
-| [`targets.ts`](targets.ts) | `PlannerTarget` interface + `staticTarget`, `orbitingTarget` builders. |
-| [`predecessors.ts`](predecessors.ts) | Reverse-direction expansion: "what positions can reach _this_ position in one turn?". Used by reverse BFS. |
-| [`successors.ts`](successors.ts) | Forward-direction expansion: "what positions can _this_ position reach in one turn?". Used by forward BFS. |
-| [`types.ts`](types.ts) | `OrbitalPosition`, `OrientedPosition`, `MovementStep`, `MovementPlan`, etc. |
+| File                                 | Role                                                                                                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| [`index.ts`](index.ts)               | Public exports + ship-state convenience wrappers (`planFromShip`, `planStationMeetUp`, `estimateTurnsToTarget`). |
+| [`planner.ts`](planner.ts)           | Reverse BFS for static targets. Also `planMovementAlternatives`.                                                 |
+| [`forward.ts`](forward.ts)           | Forward, time-layered BFS. The thing dynamic targets need.                                                       |
+| [`targets.ts`](targets.ts)           | `PlannerTarget` interface + `staticTarget`, `orbitingTarget` builders.                                           |
+| [`predecessors.ts`](predecessors.ts) | Reverse-direction expansion: "what positions can reach _this_ position in one turn?". Used by reverse BFS.       |
+| [`successors.ts`](successors.ts)     | Forward-direction expansion: "what positions can _this_ position reach in one turn?". Used by forward BFS.       |
+| [`types.ts`](types.ts)               | `OrbitalPosition`, `OrientedPosition`, `MovementStep`, `MovementPlan`, etc.                                      |
 
 ---
 
 ## Interception: three targets for one goal
 
-The `hunt` and `interdict` goals both ask the same question (*where do I stand so my guns bear on that ship?*) and `planInterception` ([behaviors/danger.ts](../behaviors/danger.ts)) answers it by planning three targets with this module and comparing them in turns:
+The `hunt` and `interdict` goals both ask the same question (_where do I stand so my guns bear on that ship?_) and `planInterception` ([behaviors/danger.ts](../behaviors/danger.ts)) answers it by planning three targets with this module and comparing them in turns:
 
-| Target | Built from | Why it is a planner target |
-|---|---|---|
-| chase | `weaponRangeTarget(weapons, theirPosition)` | their ship drifts on its ring; the match test is "any weapon bears from here at this turn" (a disruptor counts only on a ship with no other gun) |
-| station | `weaponRangeTarget(weapons, theirDeliveryStation)` | stations drift 4 sectors a round, which is exactly what `orbitSectorAt` models |
-| lane | `laneArrivalTarget(planetId)` | the arrival arcs are fixed sectors; a ship entering that well has to land on one |
+| Target  | Built from                                         | Why it is a planner target                                                                                                                       |
+| ------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| chase   | `weaponRangeTarget(weapons, theirPosition)`        | their ship drifts on its ring; the match test is "any weapon bears from here at this turn" (a disruptor counts only on a ship with no other gun) |
+| station | `weaponRangeTarget(weapons, theirDeliveryStation)` | stations drift 4 sectors a round, which is exactly what `orbitSectorAt` models                                                                   |
+| lane    | `laneArrivalTarget(planetId)`                      | the arrival arcs are fixed sectors; a ship entering that well has to land on one                                                                 |
 
 A chase that lands within two turns wins outright; otherwise the chase carries a three-turn penalty, because it is the only one of the three that assumes the target keeps coasting. The station and the lane are places the target has to come to.
 
@@ -201,10 +205,10 @@ Suppose you want to plan a path that intercepts an enemy ship at a predicted pos
 ```ts
 export function interceptAt(
   wellId: GravityWellId,
-  predictedPositions: OrbitalPosition[],
+  predictedPositions: OrbitalPosition[]
 ): PlannerTarget {
   return {
-    positionAt: (turn) => predictedPositions[Math.min(turn, predictedPositions.length - 1)],
+    positionAt: turn => predictedPositions[Math.min(turn, predictedPositions.length - 1)],
     describe: () => `intercept@${wellId}`,
   }
 }
@@ -217,9 +221,9 @@ If the match condition isn't a strict spatial equality (e.g. _shadow_: be in sam
 ```ts
 isMatch: (pos, turn) => {
   const t = predictedPositions[Math.min(turn, predictedPositions.length - 1)]
-  return pos.wellId === t.wellId
-    && pos.ring === t.ring
-    && circularDistance(pos.sector, t.sector) <= 3
+  return (
+    pos.wellId === t.wellId && pos.ring === t.ring && circularDistance(pos.sector, t.sector) <= 3
+  )
 }
 ```
 
@@ -233,7 +237,7 @@ Two changes turned out to matter for sim throughput. They're independent and sta
 
 ### Lazy planning
 
-Mission ranking is the dominant per-turn cost. Every turn the bot has to decide *which* mission to pursue, and the obvious way to do that is "compute a real plan for each mission, pick the cheapest." With 3 missions per bot, that's three BFS invocations per bot per turn, and only one plan ever gets used (the chosen one).
+Mission ranking is the dominant per-turn cost. Every turn the bot has to decide _which_ mission to pursue, and the obvious way to do that is "compute a real plan for each mission, pick the cheapest." With 3 missions per bot, that's three BFS invocations per bot per turn, and only one plan ever gets used (the chosen one).
 
 The fix is to **rank with a cheap heuristic, plan only the winner**. `computeGoals` ([behaviors/missions.ts](../behaviors/missions.ts)) now uses a planner-free `cheapTurnEstimate` (defined in [behaviors/danger.ts](../behaviors/danger.ts), which also uses it to guess how long a rival needs to reach their delivery) to score missions; once `selectCurrentGoal` picks one, `attachPlanToGoal` runs the real BFS for that single goal.
 
@@ -244,23 +248,23 @@ The function asks "roughly how many bot-turns from this ship to that orbital pos
 **Same well.** Distance is ring distance plus the shorter way around the ring (cyclic sector distance), divided by an "average" sector velocity:
 
 ```ts
-const ringDiff = Math.abs(ship.ring - target.ring)        // ring layers between
+const ringDiff = Math.abs(ship.ring - target.ring) // ring layers between
 const rawDelta = Math.abs(ship.sector - target.sector)
-const sectorDiff = Math.min(rawDelta, 24 - rawDelta)      // shorter direction
+const sectorDiff = Math.min(rawDelta, 24 - rawDelta) // shorter direction
 return ringDiff + Math.ceil(sectorDiff / 3)
 ```
 
 The numbers come from the game's actual ring velocities:
 
 | Ring | BH velocity | Planet velocity |
-|------|-------------|-----------------|
+| ---- | ----------- | --------------- |
 | 1    | 8           | 4               |
 | 2    | 6           | 2               |
 | 3    | 4           | 1               |
 | 4    | 2           | n/a             |
 | 5    | 1           | n/a             |
 
-A bot in the middle rings averages ~3 sectors of orbital advance per turn (the simple arithmetic mean across rings is closer to 4, but ranking accuracy doesn't matter here, only *consistency*; we picked 3 to bias toward overestimating, which is the safer error). Each `+1` to ring distance counts as one full burn-turn. That's roughly right too: a ring change costs one burn action, regardless of intensity.
+A bot in the middle rings averages ~3 sectors of orbital advance per turn (the simple arithmetic mean across rings is closer to 4, but ranking accuracy doesn't matter here, only _consistency_; we picked 3 to bias toward overestimating, which is the safer error). Each `+1` to ring distance counts as one full burn-turn. That's roughly right too: a ring change costs one burn action, regardless of intensity.
 
 **Cross-well.** A flat penalty:
 
@@ -301,18 +305,18 @@ Of those, (1) dominates. We didn't replace a slow hash with a fast hash. We repl
 
 20 sequential games (single worker, measures planner cost directly, no parallelism noise):
 
-| Sim configuration                            | Time | Speedup |
-|----------------------------------------------|------|---------|
-| Pre-redesign (eager planning, string keys)   | 113 s | n/a     |
-| + lazy planning                              | 54 s  | 2.1×    |
-| + integer position keys (final)              | 14 s  | 3.9× more, 8.0× total |
+| Sim configuration                          | Time  | Speedup               |
+| ------------------------------------------ | ----- | --------------------- |
+| Pre-redesign (eager planning, string keys) | 113 s | n/a                   |
+| + lazy planning                            | 54 s  | 2.1×                  |
+| + integer position keys (final)            | 14 s  | 3.9× more, 8.0× total |
 
 500 parallel games (8 workers, real-world throughput):
 
-| Sim configuration                | Time / 500 games | Games/sec |
-|----------------------------------|------------------|-----------|
-| Pre-redesign                     | ~555 s           | 0.9       |
-| Final (lazy + int keys)          | **~59 s**        | **8.5**   |
+| Sim configuration       | Time / 500 games | Games/sec |
+| ----------------------- | ---------------- | --------- |
+| Pre-redesign            | ~555 s           | 0.9       |
+| Final (lazy + int keys) | **~59 s**        | **8.5**   |
 
 Win rate stays at ~98% across all rows; the changes are pure performance.
 

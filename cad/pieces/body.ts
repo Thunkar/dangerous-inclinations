@@ -370,7 +370,7 @@ const S = H.streaks
  * top: the sphere is narrower than that everywhere below, so it drops
  * through, and wider above, so it overhangs the disc.
  */
-const HOLE = Math.sqrt((H.radius + C) ** 2 - (H.centre - H.disc.thickness) ** 2)
+export const HOLE = Math.sqrt((H.radius + C) ** 2 - (H.centre - H.disc.thickness) ** 2)
 
 /** The horizon: a sphere cut flat on the hub, with the peg's hole. */
 export function buildHorizon(): Solid {

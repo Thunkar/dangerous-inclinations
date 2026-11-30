@@ -17,7 +17,7 @@
  * next turn, it folds out, even with no turns to save, to a landing nothing
  * reaches, the one best for the goal among those. Every fold, for the goal or
  * out of danger, lands only where the table cannot cost it hull before its
- * next check (behaviors/exposure.ts).
+ * next check (behaviors/exposure.ts), and never on the hazard in force.
  */
 import type { Position } from '../../models/game.ts'
 import { isQuietTurn } from '../../models/game.ts'
@@ -33,6 +33,7 @@ import {
   jumpDriveOf,
 } from '../../game/fold.ts'
 import { heatDamage } from '../../game/heat.ts'
+import { hazardAt } from '../../game/eventDeck.ts'
 import {
   BLACK_HOLE_ID,
   GRAVITY_WELLS,
@@ -102,8 +103,8 @@ function readyDrive(situation: TacticalSituation) {
   return situation.status.reactionMass < foldFuel(situation.ship) ? null : drive
 }
 
-/** `target` as the search from the landing sees it: one turn later than from here. */
-function afterFold(target: PlannerTarget): PlannerTarget {
+/** `target` as the search from a landing sees it: one turn later than from here. */
+export function afterFold(target: PlannerTarget): PlannerTarget {
   return {
     positionAt: turn => target.positionAt(turn + 1),
     isMatch: (pos, turn) =>
@@ -153,6 +154,8 @@ export function planFold(situation: TacticalSituation): FoldPlan | null {
     for (let sector = 0; sector < SECTORS_PER_RING; sector++) {
       const to = { wellId: goalAt.wellId, ring, sector }
       if (samePosition(to, here) || isStationSector(view.stations, to)) continue
+      // Not onto the hazard in force (RULES §Events).
+      if (hazardAt(view.eventSlots.now, to)) continue
       landings.push(to)
     }
   }
@@ -192,6 +195,7 @@ function foldLandings(situation: TacticalSituation, here: Position): Position[] 
       for (let sector = 0; sector < SECTORS_PER_RING; sector++) {
         const to = { wellId: well.id, ring, sector }
         if (samePosition(to, here) || isStationSector(situation.view.stations, to)) continue
+        if (hazardAt(situation.view.eventSlots.now, to)) continue
         landings.push(to)
       }
     }

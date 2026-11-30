@@ -45,6 +45,7 @@ import {
   wrapSector,
 } from './geometry.ts'
 import { resolveAttack } from './damage.ts'
+import { nowCard, shieldsDown } from './eventDeck.ts'
 import { addHeat, isDestroyed, isOnBoard, updateSubsystem, useSubsystem } from './ship.ts'
 import { canBeTargeted } from './targeting.ts'
 
@@ -371,6 +372,7 @@ function flyMissile(state: GameState, missile: Missile): Flight {
   const owner = players.find(p => p.id === ownerId)!
   const [roll, rolled] = rollD10(next)
   next = rolled
+  const stormed = shieldsDown(nowCard(next), targetShip)
   const outcome = resolveAttack(
     targetShip,
     target.id,
@@ -378,7 +380,8 @@ function flyMissile(state: GameState, missile: Missile): Flight {
     missile.criticalTarget,
     roll,
     owner.ship,
-    ownerId
+    ownerId,
+    { shieldsDown: stormed }
   )
   players[targetIndex] = { ...target, ship: outcome.ship }
   events.push({
@@ -393,6 +396,7 @@ function flyMissile(state: GameState, missile: Missile): Flight {
     toHull: outcome.hitResult.damageToHull,
     absorbed: outcome.hitResult.absorbed,
     targetHullAfter: outcome.ship.hitPoints,
+    ...(stormed ? { stormed: true as const } : {}),
   })
   events.push(...outcome.events)
   if (isDestroyed(outcome.ship) && !isDestroyed(target.ship)) {

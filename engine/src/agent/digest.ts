@@ -60,7 +60,7 @@ import {
   WELL_TRANSFER_COSTS,
 } from '../models/rings.ts'
 import type { GameView, PlayerView } from '../game/view.ts'
-import { describeEvent, describeMission } from '../game/describe.ts'
+import { EVENT_NAMES, describeEvent, describeMission } from '../game/describe.ts'
 import { getDissipationCapacity, lowestCriticalFace } from '../game/ship.ts'
 import { rollToResult } from '../game/damage.ts'
 import { AGENT_RULES } from '../text/agentRules.ts'
@@ -69,6 +69,8 @@ import { seatOptions } from './options.ts'
 import { isMooredAt } from '../game/stations.ts'
 import { wrapSector } from '../game/geometry.ts'
 import { baseFoldFuel, compressedFoldFuel, foldEngines } from '../game/fold.ts'
+import { crossingEngines } from '../game/wormhole.ts'
+import { HAZARD_HEAT, TIDAL_DAMAGE, type EventArc, type EventCard } from '../models/eventDeck.ts'
 
 /** Every face of the d10 the game rolls. */
 const DIE_FACES = Array.from({ length: D10_FACES }, (_, i) => i + 1)
@@ -232,7 +234,62 @@ export function agentRulesDigest(pointsToWin: number = DEFAULT_POINTS_TO_WIN): s
     }),
     fill(T.intercept, { scanSectors: SCAN_SECTOR_RANGE }),
     T.destroyed,
+    T.events,
   ].join('\n')
+}
+
+/** "4-5", a run of sectors as the digest says it. */
+const sectorRun = ({ from, count }: EventArc) =>
+  count === 1 ? `${from}` : `${from}-${wrapSector(from + count - 1)}`
+
+/** An event card in a line of the digest: its name, then what it does where it lands. */
+export function eventCardLine(card: EventCard): string {
+  const R = AGENT_RULES.eventRules
+  const place = card.place
+  const cells = place.kind === 'cells' ? place : null
+  const rings = cells ? orList(cells.rings) : ''
+  const rule = (() => {
+    switch (card.kind) {
+      case 'gamma_ray_burst':
+        return fill(R.gamma_ray_burst, {
+          sectors: cells ? cells.arcs.map(sectorRun).join(' and ') : '',
+          heat: HAZARD_HEAT,
+        })
+      case 'tidal_disruption':
+        return fill(R.tidal_disruption, { rings, damage: TIDAL_DAMAGE })
+      case 'radiation_belt':
+        return fill(R.radiation_belt, {
+          well: cells ? getWellName(cells.wellId as never) : '',
+          rings,
+          heat: HAZARD_HEAT,
+        })
+      case 'magnetic_storm':
+        return fill(R.magnetic_storm, { well: cells ? getWellName(cells.wellId as never) : '' })
+      case 'wormhole_collapse':
+        return R.wormhole_collapse
+      case 'wormhole':
+        return place.kind === 'mouths'
+          ? fill(R.wormhole, {
+              sectors: `sectors ${sectorRun(place.a.arc)}`,
+              ring: place.a.ring,
+              a: getWellName(place.a.wellId as never),
+              b: getWellName(place.b.wellId as never),
+              fuel: WELL_TRANSFER_COSTS.mass,
+              compressedFuel: COMPRESSED_JUMP_MASS,
+              engines: crossingEngines(),
+            })
+          : ''
+      case 'penrose_window':
+        return fill(R.penrose_window, { rings })
+      case 'derelict':
+        return place.kind === 'wreck'
+          ? fill(R.derelict, { ring: place.ring, sector: place.sector })
+          : ''
+      case 'quiet_sky':
+        return R.quiet_sky
+    }
+  })()
+  return fill(AGENT_RULES.eventLine, { name: EVENT_NAMES[card.kind], rule })
 }
 
 function missionLine(m: Mission, cargo: readonly Cargo[], name: (id: string) => string): string {
@@ -354,8 +411,14 @@ export function describeViewForAgent(
   if (mine?.escortedBy.length)
     out.push(`ESCORT MARKERS ON YOU: ${mine.escortedBy.map(name).join(', ')}.`)
   out.push(
-    `WRECKS (drift with the stations once a round): ${view.wrecks.map(w => pos(w)).join(', ') || 'none'}.`
+    `WRECKS (drift in the environmental turn): ${view.wrecks.map(w => pos(w)).join(', ') || 'none'}.`
   )
+  if (view.events)
+    out.push(
+      `EVENT NOW (in force this round): ${view.eventSlots.now ? eventCardLine(view.eventSlots.now) : 'none'}.`,
+      `EVENT COMING (in force next round): ${view.eventSlots.coming ? eventCardLine(view.eventSlots.coming) : 'none'}.`,
+      `OPEN WORMHOLES (until a Collapse): ${view.openWormholes.map(eventCardLine).join(' | ') || 'none'}.`
+    )
   if (view.missiles.length)
     out.push(
       `MISSILES IN FLIGHT: ${view.missiles
@@ -382,7 +445,7 @@ export function describeViewForAgent(
         o.burns
           .map(
             b =>
-              `${b.intensity} ${b.facing === 'prograde' ? 'out' : 'in'} to R${b.toRing} (${b.engineEnergy} cube(s) on engines, ${b.fuel} fuel${b.needsRotation ? ', rotate first' : ''}; phase ${b.adjustment.min}..+${b.adjustment.max})`
+              `${b.intensity} ${b.facing === 'prograde' ? 'out' : 'in'} to R${b.toRing} (${b.engineEnergy} cube(s) on engines, ${b.penrose ? `Penrose window: gains ${b.fuel} fuel and its phasing, up to a full tank` : `${b.fuel} fuel`}${b.needsRotation ? ', rotate first' : ''}; phase ${b.adjustment.min}..+${b.adjustment.max})`
           )
           .join('; ') || 'none from here'
       }.`
@@ -400,6 +463,14 @@ export function describeViewForAgent(
           o.fold.ready
             ? `any sector of this well, or between the black hole and a planet, never planet to planet and never on a station (${o.fold.energy} cubes on the drive and ${o.fold.engines} on the engines, ${o.fold.fuel} fuel; actions after it are taken where it lands)`
             : `NOT READY: ${o.fold.reason}`
+        }.`
+      )
+    if (o.cross)
+      out.push(
+        `  Cross (Wormhole): ${
+          o.cross.ready
+            ? `to ${pos(o.cross.to)} (${o.cross.engines} cubes on the engines, ${o.cross.fuel} fuel, no drift${o.cross.needsRotation ? ', rotate to prograde first' : ''}; actions after it are taken where it comes out)`
+            : `NOT READY: ${o.cross.reason}`
         }.`
       )
     for (const w of o.weapons)
@@ -474,6 +545,7 @@ export function agentIntentGuide(): string {
     T.move,
     T.jump,
     T.fold,
+    T.cross,
     T.fire,
     T.scan,
     T.repair,

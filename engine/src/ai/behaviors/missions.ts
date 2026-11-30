@@ -70,13 +70,13 @@ import { isOpenMission } from '../types.ts'
 import type { MovementPlan, PlannerAvoid } from '../movementPlanner/index.ts'
 import {
   anySectorOnRing,
-  dockingAvoidance,
   nearDriftingShip,
   orbitingTarget,
   planFromShip,
   planShipToTarget,
   planStationMeetUp,
   stationTarget,
+  stopsInside,
 } from '../movementPlanner/index.ts'
 import type { PlannerTarget } from '../movementPlanner/index.ts'
 import { CRITICAL_DANGER, INTERDICT_DANGER } from '../types.ts'
@@ -88,6 +88,15 @@ import {
   stationPositionFor,
 } from './danger.ts'
 import { destroyTargetIds, isWeaponReady, volleyPotential, weaponRangeTarget } from './combat.ts'
+import {
+  CROSS_MIN_SAVING,
+  HAZARD_DETOUR_TURNS,
+  avoidingHazards,
+  crosses,
+  hazardCover,
+  routeTable,
+  withoutCrossings,
+} from './events.ts'
 
 /** Turns the chosen goal's plan may take. */
 export const PLAN_TURNS = 12
@@ -337,13 +346,7 @@ function soonestStation(
     // The stations drift together.
     period: targets[0].target.period,
   }
-  const plan = planShipToTarget(
-    seat.me.ship,
-    anyOf,
-    PLAN_TURNS,
-    0,
-    dockingAvoidance(view.stations, from)
-  )
+  const plan = planShipToTarget(seat.me.ship, anyOf, PLAN_TURNS, 0, routeTable(view, seat.me, from))
   const met = plan && targets.find(t => t.target.isMatch!(plan.destination, plan.totalTurns))
   return met
     ? { planetId: met.planetId, turns: plan.totalTurns, plan }
@@ -1102,9 +1105,11 @@ export function goalTarget(
 }
 
 /**
- * Give the chosen goal a real movement plan. Falls back to coarser targets
- * when the precise one is out of reach within the planning horizon, so the
- * bot still moves in the right direction.
+ * Give the chosen goal a real movement plan, through the table the event
+ * deck makes (behaviors/events.ts): a wormhole crossing is kept only when it
+ * saves {@link CROSS_MIN_SAVING} turns on the route without it, and a route
+ * that ends a turn on a hazard short of its arrival is planned again round
+ * it, kept when it is at most {@link HAZARD_DETOUR_TURNS} longer.
  */
 export function attachPlanToGoal(
   goal: BotGoal,
@@ -1113,9 +1118,45 @@ export function attachPlanToGoal(
   opponents: Opponent[],
   status: BotStatus
 ): BotGoal {
-  const ship = me.ship
   // No route stops at a station on the way: a turn ending in docking reach docks.
-  const avoid = dockingAvoidance(view.stations, status.position)
+  let table = routeTable(view, me, status.position)
+  const plan = (avoid: PlannerAvoid, again = false) =>
+    planGoal(again ? { ...goal, plan: undefined } : goal, me, view, opponents, status, avoid)
+  let planned = plan(table)
+  if (planned.plan && crosses(planned.plan)) {
+    const plain = plan(withoutCrossings(table), true)
+    if (plain.plan && plain.plan.totalTurns - planned.plan.totalTurns < CROSS_MIN_SAVING) {
+      planned = plain
+      table = withoutCrossings(table)
+    }
+  }
+  const hazards = hazardCover(view)
+  if (hazards && planned.plan && stopsInside(planned.plan, hazards)) {
+    const dodging = plan(avoidingHazards(table, hazards), true)
+    if (
+      dodging.plan &&
+      !stopsInside(dodging.plan, hazards) &&
+      dodging.plan.totalTurns <= planned.plan.totalTurns + HAZARD_DETOUR_TURNS
+    )
+      planned = dodging
+  }
+  return planned
+}
+
+/**
+ * The chosen goal's route through `avoid`. Falls back to coarser targets
+ * when the precise one is out of reach within the planning horizon, so the
+ * bot still moves in the right direction.
+ */
+function planGoal(
+  goal: BotGoal,
+  me: Player,
+  view: GameView,
+  opponents: Opponent[],
+  status: BotStatus,
+  avoid: PlannerAvoid
+): BotGoal {
+  const ship = me.ship
   const planned = (plan: ReturnType<typeof planFromShip>): BotGoal =>
     plan ? { ...goal, plan, estimatedTurns: plan.totalTurns } : goal
 

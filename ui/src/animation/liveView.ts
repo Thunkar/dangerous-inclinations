@@ -268,6 +268,15 @@ export function foldEvent(live: GameView, event: GameEvent, next: GameView): Gam
         event.playerId,
         -event.massSpent
       )
+    case 'crossed':
+      return addFuel(
+        addCubes(live, event.playerId, 'engines', event.heat),
+        event.playerId,
+        -event.massSpent
+      )
+    // A Penrose window: the burn reported no fuel spent, and this is what it gave.
+    case 'penrose_fuel':
+      return addFuel(live, event.playerId, event.amount)
     case 'recoil':
       return event.compensated
         ? addFuel(
@@ -301,6 +310,9 @@ export function foldEvent(live: GameView, event: GameEvent, next: GameView): Gam
       )
     case 'missile_intercepted':
       return addHeat(live, event.targetId, event.heat)
+    // The card in force where a turn ends: its heat, or a tidal hit's soak and hull.
+    case 'hazard_hit':
+      return addHeat(changeHull(live, event.playerId, -event.toHull), event.playerId, event.heat)
     case 'heat_check':
       return setHeat(changeHull(live, event.playerId, -event.damage), event.playerId, event.carried)
     case 'ship_destroyed':

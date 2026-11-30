@@ -58,8 +58,15 @@ import type { GameEvent } from '../models/events.ts'
  * v25: a station spans its sector and DOCKING_REACH either side: a ship
  *     arriving on any of them docks there, is moored there and rides the
  *     station from that sector.
+ * v26: the round event deck: `GameState.events`, `eventDeck` and
+ *     `eventRngState`, the `cross` action, the `event_drawn`, `event_now`,
+ *     `event_deck_reshuffled`, `hazard_hit`, `crossed`, `penrose_fuel` and
+ *     `derelict_appeared` events, and `ship_destroyed.cause` may be `hazard`.
+ * v27: Wormholes stay open until a Collapse (`GameState.openWormholes`, the
+ *     `wormholes_collapsed` event); no Gravitational lens (`scanned.lensed`
+ *     is gone); a crossing faces prograde and costs a jump's fuel.
  */
-export const RECORDING_SCHEMA_VERSION = 25
+export const RECORDING_SCHEMA_VERSION = 27
 
 /**
  * Why a recording cannot be replayed, or null when it can. A recording made

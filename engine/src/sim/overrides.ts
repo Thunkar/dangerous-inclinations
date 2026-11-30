@@ -24,7 +24,7 @@ import {
 export interface Overrides {
   tiles?: TileOverrides
   rules?: RuleOverrides
-  /** `--bot=`: how the bots think (`--bots=N` in `yarn sim` is how many play). */
+  /** `--bot=`: how the bots think (`--players=` is how many play). */
   bot?: BotOverrides
   loadouts?: LoadoutOverrides
 }

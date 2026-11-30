@@ -4,8 +4,9 @@
  *   left   · the rivals' loadouts stacked one above the other, with the turn log
  *            and table talk sharing whatever is left
  *   middle · the board, the full height of the window
- *   right  · your cards, then your turn: status first, then the ship, the
- *            move, the guns, the sequence, and the button that ends it
+ *   right  · your cards, the event deck's Coming and Now, then your turn:
+ *            status first, then the ship, the move, the guns, the sequence,
+ *            and the button that ends it
  *
  * Perspective is always the logged-in player: the active player is
  * highlighted, never impersonated.
@@ -34,6 +35,7 @@ import { OpponentCard } from './OpponentCard'
 import { ActionPanel } from './ActionPanel'
 import { EventLog } from './EventLog'
 import { MyMissions } from './MyMissions'
+import { EventSlots } from './EventSlots'
 import { RulesButton } from './RulesDialog'
 import { StatusBlock } from './StatusBlock'
 import { TableTalk } from './TableTalk'
@@ -271,6 +273,8 @@ export function TableScreen({
               />
             ))}
           </Box>
+          {/* Nobody plays from this window: the event slots sit with the rivals. */}
+          {!playing && <EventSlots />}
           <EventLog />
           <TableTalk />
         </Box>
@@ -295,6 +299,7 @@ export function TableScreen({
             }}
           >
             {view.me && <MyMissions me={view.me} />}
+            <EventSlots />
             <ActionPanel />
           </Box>
         )}

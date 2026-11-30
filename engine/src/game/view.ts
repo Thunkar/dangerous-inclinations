@@ -30,7 +30,9 @@ import type {
 import type { HoldItemKind, Mission } from '../models/missions.ts'
 import { aboard, holdItemKind } from '../models/missions.ts'
 import type { SlotGroup, SubsystemId, SubsystemType } from '../models/subsystems.ts'
+import type { EventCard } from '../models/eventDeck.ts'
 import { isDestroyed } from './ship.ts'
+import { comingCard, nowCard, openWormholeCards } from './eventDeck.ts'
 import { completedMissions } from './missions/missionChecks.ts'
 
 interface PublicShipView {
@@ -137,6 +139,12 @@ export interface GameView {
    * Public: everyone is playing to the same number.
    */
   pointsToWin: number
+  /** Whether the table plays with the round event deck (RULES §Events). */
+  events: boolean
+  /** The event deck's two face-up slots; the draw pile's order stays hidden. */
+  eventSlots: { coming: EventCard | null; now: EventCard | null }
+  /** The Wormholes open on the board (RULES §Events), in card order: their mouths stay open until a Collapse. */
+  openWormholes: EventCard[]
   /** A copy of the viewer's full player record, or null for a spectator. */
   me: Player | null
 }
@@ -242,6 +250,9 @@ export function viewFor(state: GameState, viewerId: string | null): GameView {
     winnerId: state.winnerId,
     finalRound: state.finalRound === true,
     pointsToWin: state.pointsToWin,
+    events: state.events,
+    eventSlots: structuredClone({ coming: comingCard(state), now: nowCard(state) }),
+    openWormholes: structuredClone(openWormholeCards(state)),
     me: me ? structuredClone(me) : null,
   }
 }
