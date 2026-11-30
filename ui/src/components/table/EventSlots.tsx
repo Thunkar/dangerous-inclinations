@@ -3,7 +3,8 @@
  * §Events): Now, in force this round, and Coming, in force next round. Each
  * slot carries the card's mark, its name and its rule as printed; a click
  * lays the printed card itself (`site/events/EventFront`) over the table, at
- * a size it reads at. Public: everyone sees both slots.
+ * a size it reads at. Under them, the wormholes earlier cards left open,
+ * which stay until a Collapse. Public: everyone sees all of it.
  */
 import { useState } from 'react'
 import { Box, ButtonBase, Popover, Typography } from '@mui/material'
@@ -112,6 +113,8 @@ export function EventSlots() {
   const [open, setOpen] = useState<{ el: HTMLElement; card: EventCard } | null>(null)
   if (!view.events) return null
   const { now, coming } = view.eventSlots
+  // The Now card is in its slot already; list only the pairs earlier cards left.
+  const earlier = view.openWormholes.filter(card => card.id !== now?.id)
   return (
     <Panel
       title={T.title}
@@ -127,6 +130,39 @@ export function EventSlots() {
         <SlotTile slot="now" card={now} onOpen={(el, card) => setOpen({ el, card })} />
         <SlotTile slot="coming" card={coming} onOpen={(el, card) => setOpen({ el, card })} />
       </Box>
+      {earlier.length > 0 && (
+        <Box data-testid="open-wormholes" sx={{ px: 0.75, pb: 0.75 }}>
+          <Typography
+            variant="overline"
+            sx={{ color: TABLE.inkFaint, lineHeight: 1.2, fontSize: '0.62rem' }}
+          >
+            {T.open}
+          </Typography>
+          {earlier.map(card => (
+            <ButtonBase
+              key={card.id}
+              title={T.read}
+              onClick={event => setOpen({ el: event.currentTarget, card })}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.75,
+                width: '100%',
+                justifyContent: 'flex-start',
+                py: 0.25,
+                '&:hover': { bgcolor: TABLE.hover },
+              }}
+            >
+              <svg viewBox="0 0 64 64" width={14} height={14} aria-hidden>
+                <path fillRule="evenodd" fill={TABLE.event} d={EVENT_PATHS[card.kind]} />
+              </svg>
+              <Typography variant="caption" sx={{ color: TABLE.inkSoft, lineHeight: 1.3 }}>
+                {eventWords(card.id).where}
+              </Typography>
+            </ButtonBase>
+          ))}
+        </Box>
+      )}
       <Popover
         open={open !== null}
         anchorEl={open?.el}

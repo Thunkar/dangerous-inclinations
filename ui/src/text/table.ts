@@ -159,6 +159,8 @@ export const TABLE_TEXT = {
     empty: 'No card yet',
     /** Hover text on a slot: a click shows the printed card. */
     read: 'Click to read the card',
+    /** Under the slots: the wormholes still open from earlier cards, until a Collapse. */
+    open: 'Open wormholes',
   },
 
   transport: {
