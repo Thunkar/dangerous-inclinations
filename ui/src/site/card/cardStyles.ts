@@ -151,7 +151,9 @@ export const CARD_CSS = `
 .cs-sees p { line-height: 1.15; }
 .cs-roomy { gap: 3.2mm; }
 .cs-roomy p { font-size: 6pt; }
-.cs-roomy .cs-sees { row-gap: 4.2mm; }
+.cs-roomy .cs-sees { row-gap: 2.6mm; }
+.cs-notes { margin: 0; padding: 0 0 0 2.6mm; list-style: square; display: flex; flex-direction: column; gap: 0.5mm; }
+.cs-notes p { line-height: 1.15; }
 
 /* The printed pages of every print on the page (print/PrintPages.tsx):
    hidden on screen, and every card drawn to the millimetre, at scale 1, in print. */

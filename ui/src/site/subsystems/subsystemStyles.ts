@@ -46,6 +46,7 @@ export const SUBSYSTEM_CSS = `
 .sx-draw { position: relative; display: flex; justify-content: center; align-items: flex-end; }
 .sx-corner { position: absolute; left: 0; top: 0; gap: 0.15mm; color: ${PRESS.red}; }
 .sx-corner-right { left: auto; right: 0; }
+.sx-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6mm; }
 .sx-corner b { margin-left: 0.6mm; color: ${PRESS.ink}; font-size: 3mm; }
 .sx-sentence { font-family: ${FONT_BODY}; font-size: 1.95mm; line-height: 1.22; }
 .sx-facing { position: relative; flex: 1; }

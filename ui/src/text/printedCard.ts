@@ -67,13 +67,13 @@ export const PRINTED_CARD = {
       shield: ['A shield stops {points} point', 'per energy, or {plasma} of plasma.'],
       wreck: ['At 0 hull your ship', 'becomes a wreck.'],
       hull: '−{hull} hull',
-      heat: '+{heat} heat',
+      heat: 'heat',
       laser: 'lasers ignore shields',
     },
     critical: {
       title: 'critical',
       text: ['Name any slot after', 'the roll: it breaks,', 'even through shields.'],
-      heat: '+{heat} heat',
+      heat: 'heat',
     },
     heat: {
       title: 'Heat check',
@@ -81,9 +81,14 @@ export const PRINTED_CARD = {
       track: ['heat on', 'your track'],
       loadout: ['energy on', 'your loadout'],
       over: 'over {maxHeat}',
-      dissipate: '−{dissipation} (−{radiator} more per radiator)',
+      dissipate: 'dissipate',
+      dissipated: '−{dissipation}',
       carries: 'carries',
-      note: 'At 0 heat, repair one broken slot. Shields and racks add heat on other players’ turns too.',
+      notes: [
+        'Each radiator adds +{radiator} dissipation.',
+        'At 0 heat, repair one broken slot.',
+        'Shields and racks add heat on other players’ turns too.',
+      ],
     },
     sees: {
       title: 'What the table sees',

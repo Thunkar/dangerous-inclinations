@@ -219,14 +219,21 @@ function BandStrip({ type }: { type: SubsystemType }) {
   )
 }
 
-/** The rack's answer to missiles, set in the fan's empty corner: how many it rolls at, and the roll. */
+/**
+ * The rack's answer to missiles, set in the fan's empty corner: how many it
+ * rolls at over the roll, stacked so the corner stays clear of the fan.
+ */
 function Intercepts() {
   return (
-    <span className="sx-chip sx-corner">
-      {Array.from({ length: NUM.intercepts }, (_, i) => (
-        <MissileIcon key={i} size={2.1} />
-      ))}
-      <Shared kind="die" value={`${NUM.roll}+`} />
+    <span className="sx-corner sx-stack">
+      <span className="sx-chip">
+        {Array.from({ length: NUM.intercepts }, (_, i) => (
+          <MissileIcon key={i} size={2.1} />
+        ))}
+      </span>
+      <span className="sx-chip">
+        <Shared kind="die" value={`${NUM.roll}+`} />
+      </span>
     </span>
   )
 }

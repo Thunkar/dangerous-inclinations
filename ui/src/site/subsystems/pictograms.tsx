@@ -468,31 +468,12 @@ function Scoop() {
 
 function FuelTank({ ink }: { ink: string }) {
   // The fuel die, which shows the ship's own fuel, and the tank's cubes in
-  // its channel, numbered in the order they pay: the ship's own first, the
-  // tank only once that is empty.
+  // its channel.
   const pt = 13
-  const centre = 8
+  const centre = 10
   const pitch = 6.2
   const cube = 5
   const x0 = 19.4
-  const order = 16.8
-  const tankMid = x0 + ((NUM.tank - 1) * pitch + cube) / 2
-  const Step = ({ x, n }: { x: number; n: number }) => (
-    <g>
-      <circle cx={x} cy={order} r={2.1} fill={INK} />
-      <text
-        x={x}
-        y={order + 1.05}
-        fontSize={3}
-        fontFamily={FONT_DISPLAY}
-        fontWeight={700}
-        textAnchor="middle"
-        fill={PRESS.paper}
-      >
-        {n}
-      </text>
-    </g>
-  )
   return (
     <>
       <Fuel x={2.4} y={centre + pt * 0.3528 * 0.36} size={pt} value={NUM.ownFuel} />
@@ -522,9 +503,6 @@ function FuelTank({ ink }: { ink: string }) {
           <Fuel x={x0 + i * pitch + 1.25} y={centre + 1.05} size={5.6} />
         </g>
       ))}
-      <Step x={7} n={1} />
-      <Arrow x1={9.8} y1={order} x2={tankMid - 3} y2={order} colour={ink} />
-      <Step x={tankMid} n={2} />
     </>
   )
 }

@@ -551,7 +551,13 @@ export function CardBack() {
         {B.heat.title} <em>{fill(B.heat.aside, { step: HEAT_STEP })}</em>
       </div>
       <HeatStrip />
-      <p>{B.heat.note}</p>
+      <ul className="cs-notes">
+        {B.heat.notes.map(note => (
+          <li key={note}>
+            <p>{fill(note, { radiator: N.radiator })}</p>
+          </li>
+        ))}
+      </ul>
 
       <div className="cs-sec">{B.sees.title}</div>
       <div className="cs-sees">
@@ -580,7 +586,7 @@ export function CardBack() {
 }
 
 /** How much larger than drawn the table's pictograms print. */
-const SEE = 1.45
+const SEE = 1.25
 
 /**
  * One thing the table sees: its pictogram centred in a cell of the grid's
@@ -743,7 +749,7 @@ function Shot() {
           <HeatCube key={i} x={shieldX - 0.9 + i * 2.1} y={y + 6.6} />
         ))}
         <Cap x={shieldX - 1.6} y={y + 8} size={6.4} color={RED} anchor="end">
-          {fill(B.hit.heat, { heat: e.stopped })}
+          {B.hit.heat}
         </Cap>
         {/* a laser: straight through */}
         <Tile x={0} y={laserY - 1.7} s={3.4} type="laser" />
@@ -783,7 +789,7 @@ function Shot() {
       <HeatCube x={CRIT_TITLE_X - 1.85} y={c.y + 7.4} />
       <HeatCube x={CRIT_TITLE_X + 0.15} y={c.y + 7.4} />
       <Cap x={CRIT_TITLE_X - 2.6} y={c.y + 8.8} size={6.4} color={RED} anchor="end">
-        {fill(B.critical.heat, { heat: CRIT_CUBES })}
+        {B.critical.heat}
       </Cap>
       <Lines x={CRIT_X} y={c.y + 12.6} {...text} lines={B.critical.text} />
     </Pic>
@@ -793,18 +799,52 @@ function Shot() {
 /**
  * The heat check as one sum, worked from the example: the heat already on the
  * track and the loadout's energy cubes, the redline's hull, then dissipation.
+ *
+ * The strip is a row of columns, each as wide as what it holds (a term and
+ * the name under it, an arrow and the words over and under it), with the
+ * room left over shared out between them. Everything in a column is centred
+ * on it, and every name and effect stands on one baseline.
  */
 function HeatStrip() {
   const e = HEAT_EXAMPLE
   const size = 9.6
+  const label = 5.8
   const cube = size * 0.3528 * 1.5
-  /** From a term's left to the arrow after it: the cube and its number. */
-  const term = cube + (4.4 * size) / 8
   const y = 3
   const mid = y + cube / 2
-  const base = mid + size * 0.3528 * 0.36
+  const base = mid + pt(size) * 0.36
   const below = y + cube + 2.4
-  const line2 = below + pt(5.8) * 1.15
+  const line2 = below + pt(label) * 1.15
+  /** Oswald's bold figures and capitals run about half an em, with the captions' letter spacing. */
+  const textW = (text: string, at = label) => text.length * pt(at) * 0.54
+  /** A heat term: its square, the gap and its number. */
+  const termW = (v: number) => cube + 0.7 + String(v).length * pt(size) * 0.5
+  const hullValue = `−${e.damage}`
+  const hullW = pt(7) * 1.5 * 1.1 + 0.7 + textW(hullValue, 7)
+  const over = fill(B.heat.over, { maxHeat: N.maxHeat })
+  const dissipated = fill(B.heat.dissipated, { dissipation: N.dissipation })
+  /** An arrow is as wide as the effect under it; the words over it may run over its neighbours' empty tops. */
+  const arrowW = (under: number) => Math.max(6, under) + 1
+  const sign = 2.4
+  const cols = [
+    Math.max(termW(e.carried), ...B.heat.track.map(t => textW(t))),
+    sign,
+    Math.max(cube, ...B.heat.loadout.map(t => textW(t))),
+    sign,
+    termW(e.total),
+    arrowW(hullW),
+    termW(N.maxHeat),
+    arrowW(textW(dissipated, 7)),
+    Math.max(termW(e.carry), textW(B.heat.carries)),
+  ]
+  const gap = (BW - cols.reduce((a, b) => a + b, 0)) / (cols.length - 1)
+  const centre: number[] = []
+  cols.reduce((x, w) => {
+    centre.push(x + w / 2)
+    return x + w + gap
+  }, 0)
+  const [track, plus, cubes, equals, total, arrow1, capped, arrow2, left] = centre
+  const termAt = (c: number, v: number) => c - termW(v) / 2
   const Op = ({ x, c }: { x: number; c: string }) => (
     <Cap x={x} y={mid + pt(7) * 0.36} size={7} anchor="middle">
       {c}
@@ -814,64 +854,64 @@ function HeatStrip() {
     x,
     yy,
     color = INK,
-    anchor = 'middle',
     children,
   }: {
     x: number
     yy: number
     color?: string
-    anchor?: 'start' | 'middle' | 'end'
     children: ReactNode
   }) => (
-    <Cap x={x} y={yy} size={5.8} color={color} anchor={anchor}>
+    <Cap x={x} y={yy} size={label} color={color} anchor="middle">
       {children}
     </Cap>
   )
-  /** Each term's x, laid out for `W` and spread across the back's width. */
-  const k = BW / W
-  const b = { track: 0, cubes: 12 * k, total: 19.6 * k, capped: 36.6 * k, left: 54.4 * k }
-  const a1 = [b.total + term, b.capped - 0.6]
-  const a2 = [b.capped + term, b.left - 0.6]
+  const Arrowed = ({ c, w }: { c: number; w: number }) => (
+    <Arrow x1={c - w / 2 + 0.5} y1={mid} x2={c + w / 2 - 0.5} y2={mid} w={0.5} head={1.2} />
+  )
   const cell = cube / 3
   return (
     <Pic w={BW} h={line2 + 0.6}>
-      <Heat x={b.track} y={base} value={e.carried} size={size} />
-      <Note x={b.track} yy={below} anchor="start">
+      <Heat x={termAt(track, e.carried)} y={base} value={e.carried} size={size} />
+      <Note x={track} yy={below}>
         {B.heat.track[0]}
       </Note>
-      <Note x={b.track} yy={line2} anchor="start">
+      <Note x={track} yy={line2}>
         {B.heat.track[1]}
       </Note>
-      <Op x={(b.track + term + b.cubes) / 2} c="+" />
+      <Op x={plus} c="+" />
       {/* the loadout's energy cubes, three to a row, in a cube's square */}
       {Array.from({ length: e.cubes }, (_, i) => (
         <Cube
           key={i}
-          x={b.cubes + (i % 3) * cell + 0.2}
+          x={cubes - cube / 2 + (i % 3) * cell + 0.2}
           y={y + Math.floor(i / 3) * cell + 0.2}
           s={cell - 0.4}
         />
       ))}
-      <Note x={b.cubes} yy={below} anchor="start">
+      <Note x={cubes} yy={below}>
         {B.heat.loadout[0]}
       </Note>
-      <Note x={b.cubes} yy={line2} anchor="start">
+      <Note x={cubes} yy={line2}>
         {B.heat.loadout[1]}
       </Note>
-      <Op x={b.total - 1.8} c="=" />
-      <Heat x={b.total} y={base} value={e.total} size={size} />
-      <Arrow x1={a1[0]} y1={mid} x2={a1[1]} y2={mid} w={0.5} head={1.2} />
-      <Note x={(a1[0] + a1[1]) / 2} yy={y - 0.9} color={RED}>
-        {fill(B.heat.over, { maxHeat: N.maxHeat })}
+      <Op x={equals} c="=" />
+      <Heat x={termAt(total, e.total)} y={base} value={e.total} size={size} />
+      <Arrowed c={arrow1} w={cols[5]} />
+      <Note x={arrow1} yy={y - 0.9} color={RED}>
+        {over}
       </Note>
-      <Hull x={(a1[0] + a1[1]) / 2 - 3.6} y={below + 0.6} value={`−${e.damage}`} size={7} />
-      <Heat x={b.capped} y={base} value={N.maxHeat} size={size} />
-      <Arrow x1={a2[0]} y1={mid} x2={a2[1]} y2={mid} w={0.5} head={1.2} />
-      <Note x={(a2[0] + a2[1]) / 2} yy={below}>
-        {fill(B.heat.dissipate, { dissipation: N.dissipation, radiator: N.radiator })}
+      <Hull x={arrow1 - hullW / 2} y={below} value={hullValue} size={7} />
+      <Heat x={termAt(capped, N.maxHeat)} y={base} value={N.maxHeat} size={size} />
+      <Arrowed c={arrow2} w={cols[7]} />
+      <Note x={arrow2} yy={y - 0.9}>
+        {B.heat.dissipate}
       </Note>
-      <Heat x={b.left} y={base} value={e.carry} size={size} />
-      <Note x={BW} yy={y - 0.9} anchor="end">
+      {/* set as the hull's −3 is, the two effects alike */}
+      <Cap x={arrow2} y={below} size={7} anchor="middle">
+        {dissipated}
+      </Cap>
+      <Heat x={termAt(left, e.carry)} y={base} value={e.carry} size={size} />
+      <Note x={left} yy={below}>
         {B.heat.carries}
       </Note>
     </Pic>

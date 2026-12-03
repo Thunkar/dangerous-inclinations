@@ -61,9 +61,9 @@ export const SUBSYSTEM_CARD = {
     radiator: 'You dissipate {radiator} more heat at every check.',
     fuel_compressor: 'Your engines burn {compressed} fuel instead of {jump} on a jump or a fold.',
     jump_drive: 'Never onto a station.',
-    fuel_tank: 'Its track is extra fuel, not energy',
+    fuel_tank: 'Its track is extra fuel, not energy.',
     engines: 'They do one thing a turn: burn, jump, fold or stop recoil.',
-    rotation: 'You burn the way you face, and jump only facing prograde.',
+    rotation: 'Turn your ship around, before or after your move.',
     scoop: 'When you coast, gain fuel equal to your ring’s speed.',
   } satisfies Record<SubsystemType, string>,
   /** On the fans of the laser and the plasma cannon: P and S are the loadout's slot codes. */
