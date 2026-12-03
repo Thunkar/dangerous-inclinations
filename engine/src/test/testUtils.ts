@@ -177,6 +177,10 @@ export const LOADOUTS = {
   compressor: hull('fuel_compressor', 'missiles', 'laser', 'shields', 'laser'),
   /** Shields; lasers, jump drive, radiator. */
   jumpDrive: hull('shields', 'laser', 'laser', 'jump_drive', 'radiator'),
+  /** Railgun; laser, fuel tank, shields, laser: the tank in side-1. */
+  tank: hull('railgun', 'laser', 'fuel_tank', 'shields', 'laser'),
+  /** Shields; jump drive, fuel tank, laser, laser: a fold the tank pays for. */
+  tankDrive: hull('shields', 'jump_drive', 'fuel_tank', 'laser', 'laser'),
   /** Sensor; laser, laser, jump drive, radiator: a fold that scans. */
   sensorJumpDrive: hull('sensor_array', 'laser', 'laser', 'jump_drive', 'radiator'),
   /** Compressor; laser, laser, shields, radiator. */

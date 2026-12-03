@@ -14,8 +14,8 @@
  * the exception: its mouths open when it reaches Now and stay open, on
  * `GameState.openWormholes`, until a Collapse reaches Now.
  */
+import { fuelCapacity } from './tank.ts'
 import type { EventDeckState, GameState, Position, ShipState, Wreck } from '../models/game.ts'
-import { MAX_REACTION_MASS } from '../models/game.ts'
 import type { EventDraft } from '../models/events.ts'
 import {
   EVENT_DECK,
@@ -154,18 +154,13 @@ export function advanceEventDeck(state: GameState): { state: GameState; events: 
 /** The hazard a ship ending its turn at `at` meets, if the card in force is one and covers it. */
 export function hazardAt(now: EventCard | null, at: Position): EventCard | null {
   if (!now) return null
-  if (
-    now.kind !== 'gamma_ray_burst' &&
-    now.kind !== 'radiation_belt' &&
-    now.kind !== 'tidal_disruption'
-  )
-    return null
+  if (now.kind !== 'radiation_belt' && now.kind !== 'tidal_disruption') return null
   return inCells(now.place, at) ? now : null
 }
 
 /**
  * A ship's turn ends on a hazard's cells (RULES §Events): at its heat check,
- * before the check is worked out, a burst or a belt puts its heat on the
+ * before the check is worked out, a belt puts its heat on the
  * track, and Tidal disruption is a hit of its damage with no roll (shields
  * absorb it as they would a weapon's, the points absorbed heat, and no
  * critical). A moored ship and a ship on its turn back are untouched.
@@ -230,6 +225,18 @@ export function shieldsDown(now: EventCard | null, at: { wellId: string }): bool
 }
 
 /**
+ * Whether `at` is on the cells of a Gamma-ray burst in force (RULES §Events):
+ * nobody fires or scans into or out of it, missiles included. Read where a
+ * ship stands at the moment it acts or a missile attacks, as a berth is.
+ */
+export function inBurst(
+  now: EventCard | null,
+  at: Pick<Position, 'wellId' | 'ring' | 'sector'>
+): boolean {
+  return now?.kind === 'gamma_ray_burst' && inCells(now.place, at)
+}
+
+/**
  * A Penrose window (RULES §Events): a burn outward that starts on one of the
  * card's black hole rings gives the ship the fuel it would have cost, up to
  * a full tank, instead of costing it. The fuel taken aboard, or null when
@@ -237,7 +244,7 @@ export function shieldsDown(now: EventCard | null, at: { wellId: string }): bool
  */
 export function penroseGain(
   now: EventCard | null,
-  ship: Pick<ShipState, 'wellId' | 'ring' | 'facing' | 'reactionMass'>,
+  ship: Pick<ShipState, 'wellId' | 'ring' | 'facing' | 'reactionMass' | 'subsystems'>,
   intensity: BurnIntensity,
   sectorAdjustment: number
 ): number | null {
@@ -246,5 +253,5 @@ export function penroseGain(
   const to = ringAfter(ship, BURN_COSTS[intensity].rings)
   if (to === null || to <= ship.ring) return null
   const cost = calculateBurnMassCost(BURN_COSTS[intensity].mass, sectorAdjustment)
-  return Math.max(0, Math.min(cost, MAX_REACTION_MASS - ship.reactionMass))
+  return Math.max(0, Math.min(cost, fuelCapacity(ship) - ship.reactionMass))
 }

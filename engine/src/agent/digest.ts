@@ -5,6 +5,8 @@
  * GameView (so an agent sees exactly what a human at that seat sees) and the
  * same pure helpers the UI uses.
  */
+import { MAX_REACTION_MASS } from '../models/game.ts'
+import { ownFuel, fuelCapacity, tankCapacity, tankFuelAboard } from '../game/tank.ts'
 import { fill, orList } from '../utils/fill.ts'
 import type { GameEvent } from '../models/events.ts'
 import type { Cargo, Mission } from '../models/missions.ts'
@@ -33,7 +35,6 @@ import {
   D10_FACES,
   DEFAULT_DISSIPATION_CAPACITY,
   MAX_HEAT,
-  MAX_REACTION_MASS,
   isOpeningRound,
   isQuietTurn,
 } from '../models/game.ts'
@@ -166,6 +167,7 @@ export function agentRulesDigest(pointsToWin: number = DEFAULT_POINTS_TO_WIN): s
       foldEnergy: cubes('jump_drive'),
       foldEngines: foldEngines(),
     }),
+    fill(T.tank, { tankFuel: tankCapacity(), ownFuel: MAX_REACTION_MASS }),
     fill(T.heat, {
       maxHeat: MAX_HEAT,
       dissipation: DEFAULT_DISSIPATION_CAPACITY,
@@ -253,7 +255,6 @@ export function eventCardLine(card: EventCard): string {
       case 'gamma_ray_burst':
         return fill(R.gamma_ray_burst, {
           sectors: cells ? cells.arcs.map(sectorRun).join(' and ') : '',
-          heat: HAZARD_HEAT,
         })
       case 'tidal_disruption':
         return fill(R.tidal_disruption, { rings, damage: TIDAL_DAMAGE })
@@ -359,7 +360,7 @@ export function describeViewForAgent(
   const ship = me.ship
   out.push('')
   out.push(
-    `YOUR SHIP: ${pos(ship)}, facing ${ship.facing}. Hull ${ship.hitPoints}/${ship.maxHitPoints}. Heat ${ship.heat.currentHeat}/${MAX_HEAT} carried, dissipates ${getDissipationCapacity(ship.subsystems)}. Fuel ${ship.reactionMass}/${MAX_REACTION_MASS}.${
+    `YOUR SHIP: ${pos(ship)}, facing ${ship.facing}. Hull ${ship.hitPoints}/${ship.maxHitPoints}. Heat ${ship.heat.currentHeat}/${MAX_HEAT} carried, dissipates ${getDissipationCapacity(ship.subsystems)}. Fuel ${ship.reactionMass}/${fuelCapacity(ship)}${tankFuelAboard(ship) > 0 || fuelCapacity(ship) > MAX_REACTION_MASS ? ` (own ${ownFuel(ship)}, tank ${tankFuelAboard(ship)})` : ''}.${
       me.recovering
         ? ' UNTOUCHABLE: you came back at Home last turn. You can only coast, burn or rotate on this turn, your first turn back after being destroyed. Nobody can touch you until it is over.'
         : ''

@@ -38,6 +38,7 @@ import { agentLabel } from '../../utils/agents'
 import { useGame } from '../../context/GameContext'
 import { useAnimationControls, useLiveView } from '../../context/AnimationContext'
 import { EscortedBy } from './EscortedBy'
+import { splitFuel } from '../../utils/fuel'
 import { SoldAt } from './SoldAt'
 import { TABLE_TEXT } from '../../text/table'
 
@@ -88,6 +89,9 @@ export function OpponentCard({
   const clickable = picking !== null && !!onPickSlot
   const peekOnly = picking === 'peek'
   const allSlotsKnown = slots.every(slot => slot.type !== null)
+  /** Fuel in the tanks this viewer can read (face-up or scanned), or null with none. */
+  const tanks = slots.filter(slot => slot.type === 'fuel_tank' && slot.fuel !== null)
+  const readableTank = tanks.length ? tanks.reduce((n, slot) => n + (slot.fuel ?? 0), 0) : null
   const peekable = (slot: (typeof slots)[number]) =>
     !peekOnly || slot.type === null || allSlotsKnown
 
@@ -251,7 +255,9 @@ export function OpponentCard({
                 flexShrink: 0,
               }}
             >
-              {ship?.fuel ?? 0}
+              {readableTank === null
+                ? (ship?.fuel ?? 0)
+                : fill(T.fuelSplit, splitFuel(ship?.fuel ?? 0, readableTank))}
               <Box component="span" sx={{ color: TABLE.inkFaint, fontWeight: 400 }}>
                 {' '}
                 {T.fuel}

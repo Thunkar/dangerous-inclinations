@@ -71,6 +71,12 @@ export interface SlotView {
    * is left. (A "rack" is the ballistic rack, a different tile.)
    */
   ammo: number | null
+  /**
+   * Fuel in a fuel tank, or null when the viewer cannot read the tile. A
+   * face-down tank is full and its fuel is behind the screen: the ship's
+   * public fuel leaves it out.
+   */
+  fuel: number | null
 }
 
 interface FixedSystemView {
@@ -158,7 +164,8 @@ export function holdCounts(player: Pick<PlayerView, 'hold'>): { crates: number; 
   return { crates: player.hold.length - data, data }
 }
 
-function shipView(player: Player): PublicShipView | null {
+/** `unseenFuel`: what the viewer cannot count, the fuel in tanks it cannot read. */
+function shipView(player: Player, unseenFuel: number): PublicShipView | null {
   if (!player.hasDeployed) return null
   const s = player.ship
   return {
@@ -169,7 +176,7 @@ function shipView(player: Player): PublicShipView | null {
     hitPoints: s.hitPoints,
     maxHitPoints: s.maxHitPoints,
     heat: s.heat.currentHeat,
-    fuel: s.reactionMass,
+    fuel: s.reactionMass - unseenFuel,
     isDestroyed: isDestroyed(s),
   }
 }
@@ -199,8 +206,12 @@ function playerViewFor(state: GameState, player: Player, viewer: Player | null):
         knownVia: visible ? known : null,
         allocatedEnergy: s.allocatedEnergy,
         ammo: visible && s.type === 'missiles' ? (s.ammo ?? 0) : null,
+        fuel: visible && s.type === 'fuel_tank' ? (s.fuel ?? 0) : null,
       }
     })
+  const unseenFuel = player.ship.subsystems
+    .filter(s => s.slotGroup !== undefined && !slots.find(v => v.id === s.id)!.type)
+    .reduce((n, s) => n + (s.fuel ?? 0), 0)
 
   return {
     id: player.id,
@@ -212,7 +223,7 @@ function playerViewFor(state: GameState, player: Player, viewer: Player | null):
     hasDeployed: player.hasDeployed,
     home: player.home ? { ...player.home } : null,
     recovering: player.recovering,
-    ship: shipView(player),
+    ship: shipView(player, unseenFuel),
     fixed: player.ship.subsystems
       .filter(s => s.slotGroup === undefined)
       .map(s => ({

@@ -108,6 +108,7 @@ export function HeatSection() {
                 radiator: RADIATOR_DISSIPATION,
               }),
               T.points.cold,
+              T.points.fuel,
             ]}
           />
           <Box>

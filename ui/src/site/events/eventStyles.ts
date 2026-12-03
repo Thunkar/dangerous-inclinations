@@ -79,10 +79,6 @@ export const EVENT_CSS = `
   font-family: ${FONT_BODY}; font-weight: 650; font-size: 2.95mm; line-height: 1.22;
   padding: 2.2mm 3mm 0;
 }
-.di-ev-lore {
-  font-family: ${FONT_BODY}; font-weight: 400; font-style: italic; font-size: 2.3mm; line-height: 1.25;
-  padding: 1.8mm 3mm 0;
-}
 .di-ev-art > .di-ev-foot {
   margin-top: auto; height: ${FOOT_MM}mm; background: ${PRESS.ink}; color: ${PRESS.paper};
   display: flex; align-items: center; justify-content: space-between; padding: 0 3mm;

@@ -20,7 +20,7 @@ export const RULES_DIALOG = {
    * The quick reference, one row a line: the label, then the rule. The
    * slots every row may use: halfShield, fullShield, rackEnergy,
    * sensorEnergy, maxHeat, dissipation, radiator, shieldPoints, plasmaPoints,
-   * intercepts, interceptHeat, hull, fuel, sectors, soft, medium, hard, mostPhase,
+   * intercepts, interceptHeat, hull, fuel, tank, sectors, soft, medium, hard, mostPhase,
    * jumpEnergy, jumpFuel, compressedFuel, foldEnergy, foldEngines, foldFuel, compressedFoldFuel, miss, hitFrom, hitTo, crit,
    * sensorCrit, salvoEnergy, scanRange, tankerFuel, homeRings, deploymentGap,
    * primaryOffers, primaries, secondaryOffers, secondaries, handPoints,
@@ -52,7 +52,7 @@ export const RULES_DIALOG = {
     ],
     ['Repair', 'a station, on arrival, fixes everything. Or one subsystem a turn at 0 heat'],
     ['Hull', '{hull}'],
-    ['Fuel', '{fuel}'],
+    ['Fuel', '{fuel} of your own, +{tank} a fuel tank'],
     ['Sectors per ring', '{sectors}'],
     ['Burn', 'soft {soft} / medium {medium} / hard {hard} rings · same in fuel and engine energy'],
     ['Phasing', '−(velocity−1) to +{mostPhase} sectors, 1 fuel each'],
@@ -63,6 +63,10 @@ export const RULES_DIALOG = {
     [
       'Fold',
       'jump drive {foldEnergy} and engines {foldEngines}, {foldFuel} fuel ({compressedFoldFuel} with a compressor): any sector of your well, or between the black hole and a planet, never on a station. Your whole move, with no drift',
+    ],
+    [
+      'Fuel tank',
+      'side slot, no energy: {tank} fuel on top of your own, as cubes. Your own pays first, the tank only what your own cannot. Fuel taken aboard fills your own first. Its cubes make no heat. A broken tank spills its fuel. Respawning fills it',
     ],
     ['Hit roll', '{miss} miss, {hitFrom}–{hitTo} hit, {crit} crit ({sensorCrit}–10 with sensors)'],
     [
@@ -145,14 +149,14 @@ export const RULES_DIALOG = {
     title: 'Hidden information',
     /** Three paragraphs, one line apart. */
     public:
-      'Public: positions, facing, hull, heat, fuel, the energy on every slot, Home markers, cargo counts, face-up subsystems and the missiles left in a face-up missiles subsystem, completed missions, wrecks and Escort markers.',
+      'Public: positions, facing, hull, heat, fuel (a ship’s own and a face-up tank’s), the energy on every slot, Home markers, cargo counts, face-up subsystems and the missiles left in a face-up missiles subsystem, completed missions, wrecks and Escort markers.',
     private:
-      'Private: what a face-down subsystem is, the ammo in a face-down missiles subsystem, missions in hand, where your cargo is going.',
+      'Private: what a face-down subsystem is, the ammo in a face-down missiles subsystem, the fuel in a face-down tank (it is full), missions in hand, where your cargo is going.',
     tell: '<red>Energy is the tell.</red> Using a subsystem turns it face-up, so energy on a face-down slot between turns means it was powered, not used: {halfShield} can only be a half shield, and {fullShield} is a full shield, a ballistic rack or a sensor array. That is a deduction, not a reveal: the subsystem stays face-down and only a scan makes sure. A gun is dark until it fires, which is why a silent slot is the dangerous one.',
   },
 
   reveals: {
     title: 'Reveals',
-    text: 'A subsystem flips face-up the first time it does something: a weapon fires (or a ballistic rack rolls at a missile), and a missiles subsystem then shows what is left. Shields absorb damage or stop a disruptor. A sensor array scans. A radiator when your heat goes above {dissipation} at a heat check. A compressor when a jump costs {compressedFuel} fuel instead of {jumpFuel}. A jump drive when it folds. Any subsystem when a critical breaks it. Powering a subsystem does not turn it over: a wall you never needed, a rack nothing came at and a sensor you never scanned with are still secrets at the end of the game.',
+    text: 'A subsystem flips face-up the first time it does something: a weapon fires (or a ballistic rack rolls at a missile), and a missiles subsystem then shows what is left. Shields absorb damage or stop a disruptor. A sensor array scans. A radiator when your heat goes above {dissipation} at a heat check. A compressor when a jump costs {compressedFuel} fuel instead of {jumpFuel}. A jump drive when it folds. A fuel tank when it pays what your own fuel cannot. Any subsystem when a critical breaks it. Powering a subsystem does not turn it over: a wall you never needed, a rack nothing came at and a sensor you never scanned with are still secrets at the end of the game.',
   },
 } as const

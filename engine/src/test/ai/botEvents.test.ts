@@ -6,9 +6,9 @@
  */
 import { describe, it, expect } from 'vitest'
 import type { GameState, PlayerAction, Position } from '../../models/game.ts'
-import { MAX_REACTION_MASS } from '../../models/game.ts'
+import { MAX_REACTION_MASS, MOVE_ACTION_TYPES } from '../../models/game.ts'
 import { HAZARD_HEAT, TIDAL_DAMAGE, type EventKind } from '../../models/eventDeck.ts'
-import { hazardAt } from '../../game/eventDeck.ts'
+import { inBurst } from '../../game/eventDeck.ts'
 import { legalMoves } from '../../game/movement.ts'
 import { positionOf } from '../../game/geometry.ts'
 import { viewFor } from '../../game/view.ts'
@@ -26,6 +26,7 @@ import {
   BH,
   GAMMA,
   LOADOUTS,
+  destroyMission,
   eventCardOf,
   eventsOf,
   getPlayer,
@@ -74,14 +75,8 @@ describe('a landing on the card in force', () => {
   // Alpha's burst beams are black hole sectors 5–6 and 17–18 on every ring.
   it.each<[string, EventKind, Position, number, { heat: number; hull: number; onHazard: boolean }]>(
     [
-      [
-        'a burst beam',
-        'gamma_ray_burst',
-        at(3, 5),
-        0,
-        { heat: HAZARD_HEAT, hull: 0, onHazard: true },
-      ],
-      ['beside the beam', 'gamma_ray_burst', at(3, 7), 0, { heat: 0, hull: 0, onHazard: false }],
+      // A burst is a field: its beam costs a landing nothing.
+      ['a burst beam', 'gamma_ray_burst', at(3, 5), 0, { heat: 0, hull: 0, onHazard: false }],
       [
         'a belt',
         'radiation_belt',
@@ -129,37 +124,83 @@ describe('a landing on the card in force', () => {
 })
 
 describe('bots keep off the hazard in force', () => {
-  // p1 coasts from ring 3 sector 2 onto sector 6, Alpha's beam, at 4 a turn;
   // p2 is out of the way, in Gamma's well.
-  const onTheBeam = () =>
-    makeTwoPlayerGame({ ring: 3, sector: 2 }, { wellId: GAMMA, ring: 3, sector: 13 })
+  const from = (ring: number, sector: number) =>
+    makeTwoPlayerGame({ ring, sector }, { wellId: GAMMA, ring: 3, sector: 13 })
 
-  it('ends its turn off the beam with the burst in force, and on it without', () => {
+  it('ends its turn on a burst beam as it would with no card: the burst is no hazard', () => {
+    // p1 coasts from ring 3 sector 2 onto sector 6, Alpha's beam, at 4 a turn.
     const burst = eventCardOf('gamma_ray_burst')
-    const calm = botTurn(withEventNow(onTheBeam(), 'quiet_sky'))
-    expect(hazardAt(burst, endOf(calm.result.gameState))).not.toBeNull()
-    const hot = botTurn(withEventNow(onTheBeam(), 'gamma_ray_burst'))
-    expect(hazardAt(burst, endOf(hot.result.gameState))).toBeNull()
-    expect(eventsOf(hot.result.events, 'hazard_hit')).toHaveLength(0)
+    const calm = botTurn(withEventNow(from(3, 2), 'quiet_sky'))
+    const lit = botTurn(withEventNow(from(3, 2), 'gamma_ray_burst'))
+    expect(inBurst(burst, endOf(calm.result.gameState))).toBe(true)
+    expect(endOf(lit.result.gameState)).toEqual(endOf(calm.result.gameState))
+    expect(hazardCover(viewFor(withEventComing(from(3, 2), 'gamma_ray_burst'), 'p1'))).toBeNull()
   })
 
   it('reroutes a goal whose second turn would end on the hazard coming', () => {
-    const state = withEventComing(onTheBeam(), 'gamma_ray_burst')
+    // From ring 3 sector 2 to ring 2 sector 22, the fastest route stops on
+    // ring 1 at the end of its second turn: Tidal disruption's ring.
+    const state = withEventComing(from(3, 2), 'tidal_disruption')
     const situation = situationOf(state)
     const cover = hazardCover(situation.view)!
     const table = routeTable(situation.view, situation.me, situation.status.position)
     const ship = getShip(state, 'p1')
-    // A coast, then a coast: the second turn ends on sector 9, then 13. Aim
-    // for ring 3 sector 13 two turns out, through sector 9: not the beam. So
-    // aim through the beam's far side instead: 17–18 on ring 2.
-    const target = staticTarget({ wellId: BH, ring: 3, sector: 17 })
+    const target = staticTarget({ wellId: BH, ring: 2, sector: 22 })
     const plain = planShipToTarget(ship, target, 12, 0, table)!
     const dodging = planShipToTarget(ship, target, 12, 0, avoidingHazards(table, cover))!
+    expect(stopsInside(plain, cover)).toBe(true)
     expect(stopsInside(dodging, cover)).toBe(false)
     expect(dodging.totalTurns).toBeLessThanOrEqual(plain.totalTurns + 1)
     // The cover reads Coming on the route's second turn only.
-    expect(cover.covers({ wellId: BH, ring: 3, sector: 5 }, 2)).toBe(true)
-    expect(cover.covers({ wellId: BH, ring: 3, sector: 5 }, 1)).toBe(false)
+    expect(cover.covers({ wellId: BH, ring: 1, sector: 5 }, 2)).toBe(true)
+    expect(cover.covers({ wellId: BH, ring: 1, sector: 5 }, 1)).toBe(false)
+  })
+})
+
+describe('bots never fire or scan into or out of a Gamma-ray burst', () => {
+  // Alpha's burst beams are black hole sectors 5–6 and 17–18 on every ring.
+  // With no card, each bot acts at p2 from the beam or into it: a railgun
+  // gunship hunting p2 (Destroy) and a sensor bow after its data (Intercept).
+  const table = (kind: EventKind, p1: Position, p2: Position, scanning: boolean) =>
+    withMissions(
+      withEventNow(
+        makeTwoPlayerGame({ ...p1, loadout: scanning ? LOADOUTS.sensor : LOADOUTS.gunship }, p2, {
+          turn: 5,
+        }),
+        kind
+      ),
+      'p1',
+      [scanning ? interceptMission('p2') : destroyMission('p2')]
+    )
+  const at = (ring: number, sector: number): Position => ({ wellId: BH, ring, sector })
+  /** p1's shots and scans, each with whether it comes before the turn's move. */
+  const acts = (actions: PlayerAction[], scanning: boolean) => {
+    const move = actions.find(a => MOVE_ACTION_TYPES.has(a.type))
+    return actions
+      .filter(a => a.type === (scanning ? 'scan' : 'fire_weapon'))
+      .map(a => ({ beforeMove: !!move && a.sequence! < move.sequence! }))
+  }
+
+  it.each<[string, Position, Position, boolean]>([
+    ['shoot into it', at(3, 3), at(3, 5), false],
+    ['scan into it', at(3, 3), at(3, 5), true],
+  ])('%s: never, though they would with no card', (_case, p1, p2, scanning) => {
+    const calm = botTurn(table('quiet_sky', p1, p2, scanning))
+    expect(acts(calm.actions, scanning).length).toBeGreaterThan(0)
+    const lit = botTurn(table('gamma_ray_burst', p1, p2, scanning))
+    expect(acts(lit.actions, scanning)).toEqual([])
+  })
+
+  it.each<[string, Position, Position, boolean]>([
+    ['shoot out of it', at(2, 5), at(3, 4), false],
+    ['scan out of it', at(3, 5), at(3, 8), true],
+  ])('%s: only after moving off the beam', (_case, p1, p2, scanning) => {
+    // With no card, the bot acts from the beam, before its move.
+    const calm = botTurn(table('quiet_sky', p1, p2, scanning))
+    expect(acts(calm.actions, scanning).some(a => a.beforeMove)).toBe(true)
+    const lit = botTurn(table('gamma_ray_burst', p1, p2, scanning))
+    expect(acts(lit.actions, scanning).filter(a => a.beforeMove)).toEqual([])
   })
 })
 

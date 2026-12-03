@@ -29,14 +29,34 @@ import {
   MAX_REACTION_MASS,
   STATION_DRIFT,
   isMooredAt,
+  tankCapacity,
   wrapSector,
 } from '@dangerous-inclinations/engine'
+import { splitFuel } from '../../utils/fuel'
 
 /** The ship as the tool knows it: where it is, which way it faces, its fuel. */
 export interface Ship {
   at: Position
   facing: Facing
+  /** All the fuel aboard: the ship's own and every tank's together. */
   fuel: number
+  /** Fuel tanks carried, each holding `tankCapacity()` on top of the ship's own fuel. */
+  tanks: number
+  /** What the tanks hold of `fuel`. The ship's own fuel pays first and fills first (RULES §Fuel tank). */
+  tankFuel: number
+}
+
+/** The most fuel the ship holds: its own full and every tank full, as the engine's `fuelCapacity`. */
+export const capacityOf = (ship: Pick<Ship, 'tanks'>): number =>
+  MAX_REACTION_MASS + ship.tanks * tankCapacity()
+
+/**
+ * The ship's fuel and tanks set by hand. The ship's own fuel pays first,
+ * so the tanks stay full while there is fuel to fill them.
+ */
+export function refuel(ship: Ship, fuel: number, tanks = ship.tanks): Ship {
+  const total = Math.max(0, Math.min(capacityOf({ tanks }), fuel))
+  return { ...ship, fuel: total, tanks, tankFuel: Math.min(total, tanks * tankCapacity()) }
 }
 
 /** The table before one Done. */
@@ -65,13 +85,20 @@ export const startTrip = (ship: Ship, stations: Station[]): Trip => ({
   history: [],
 })
 
-/** The ship after a step: at its end, facing the way it was made, the fuel spent or scooped. */
+/**
+ * The ship after a step: at its end, facing the way it was made, the fuel
+ * spent or scooped. The ship's own fuel pays first, and the scoop fills
+ * it before the tanks.
+ */
 export function afterStep(ship: Ship, step: MovementStep): Ship {
   const { wellId, ring, sector } = step.to
+  const fuel = Math.min(capacityOf(ship), ship.fuel - step.massCost)
   return {
     at: { wellId, ring, sector },
     facing: step.from.facing,
-    fuel: Math.min(MAX_REACTION_MASS, ship.fuel - step.massCost),
+    fuel,
+    tanks: ship.tanks,
+    tankFuel: splitFuel(fuel, ship.tankFuel).tank,
   }
 }
 

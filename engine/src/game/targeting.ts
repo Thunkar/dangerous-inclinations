@@ -27,6 +27,8 @@ import {
   isRingDirectionValid,
 } from './ship.ts'
 import { isMooredAt, isMooredMidTurn } from './stations.ts'
+import { inBurst } from './eventDeck.ts'
+import type { EventCard } from '../models/eventDeck.ts'
 
 /**
  * A seat as the targeting rules read it: a `Player`, or the `PlayerView` a
@@ -50,12 +52,16 @@ export function isTouchable(target: Seat): boolean {
 
 /**
  * Whether anyone may fire at or scan this ship, missiles included:
- * touchable, and not moored. A berth is safe both ways (RULES §Stations):
- * the referee, the bots and the previews ask this of the target and
- * {@link canFireFrom} of the attacker. A moored ship may still scan others.
+ * touchable, not moored and not in a Gamma-ray burst. A berth is safe both
+ * ways (RULES §Stations), and so is a burst (RULES §Events): the referee,
+ * the bots and the previews ask this of the target and {@link canFireFrom}
+ * of the attacker. A moored ship may still scan others; one in a burst may
+ * not ({@link canScanFrom}).
  */
-export function canBeTargeted(target: Seat, stations: Station[]): boolean {
-  return isTouchable(target) && !isMooredAt(stations, positionOf(target.ship!))
+export function canBeTargeted(target: Seat, stations: Station[], now: EventCard | null): boolean {
+  if (!isTouchable(target)) return false
+  const at = positionOf(target.ship!)
+  return !isMooredAt(stations, at) && !inBurst(now, at)
 }
 
 /**
@@ -63,9 +69,21 @@ export function canBeTargeted(target: Seat, stations: Station[]): boolean {
  * `start`: a moored ship fires at nobody (RULES §Stations, Moored), and during
  * its own actions a ship is moored only while it holds the berth it began the
  * turn on ({@link isMooredMidTurn}). One that arrives this turn still fires.
+ * Nor does a ship fire out of a Gamma-ray burst (RULES §Events), read where it
+ * is at the shot: it fires before a move into one and after a move out.
  */
-export function canFireFrom(start: Position, at: Position, stations: Station[]): boolean {
-  return !isMooredMidTurn(stations, start, at)
+export function canFireFrom(
+  start: Position,
+  at: Position,
+  stations: Station[],
+  now: EventCard | null
+): boolean {
+  return !isMooredMidTurn(stations, start, at) && !inBurst(now, at)
+}
+
+/** Whether a ship at `at` may scan: anywhere but in a Gamma-ray burst (RULES §Events). */
+export function canScanFrom(at: Position, now: EventCard | null): boolean {
+  return !inBurst(now, at)
 }
 
 export function isInWeaponRange(

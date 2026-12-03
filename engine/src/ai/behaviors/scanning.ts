@@ -13,7 +13,7 @@ import { isQuietTurn } from '../../models/game.ts'
 import type { Subsystem, SubsystemId } from '../../models/subsystems.ts'
 import { getSubsystemConfig } from '../../models/subsystems.ts'
 import { inScanRange } from '../../game/scan.ts'
-import { canBeTargeted } from '../../game/targeting.ts'
+import { canBeTargeted, canScanFrom } from '../../game/targeting.ts'
 import type { BotParameters, Opponent, TacticalSituation } from '../types.ts'
 import type { FiringPhase } from './combat.ts'
 import { interceptTargetIds } from './missions.ts'
@@ -66,6 +66,10 @@ export function scanOption(
   if (isQuietTurn(situation.view.turn, situation.me)) return null
   const sensor = situation.status.sensors.find(s => !s.isBroken && !s.usedThisTurn)
   if (!sensor) return null
+  // Nothing scans out of a Gamma-ray burst (RULES §Events): a phase in one has no scan.
+  const now = situation.view.eventSlots.now
+  const scansPre = canScanFrom(pre, now)
+  const scansPost = canScanFrom(post, now)
   const heat = getSubsystemConfig('sensor_array').minEnergy
 
   const interceptTargets = interceptTargetIds(situation.me)
@@ -75,13 +79,15 @@ export function scanOption(
     // Before the move from where the ship is, after it from where it lands.
     if (!opponent.sameWell && opponent.position.wellId !== post.wellId) continue
     // Untouchable until their returning turn is over (RULES §Destruction and
-    // Respawn), and safe at a berth (RULES §Stations): the engine refuses both.
-    if (!canBeTargeted(opponent.player, situation.view.stations)) continue
-    const phase: FiringPhase | null = inScanRange(post, opponent.position)
-      ? 'post'
-      : inScanRange(pre, opponent.position)
-        ? 'pre'
-        : null
+    // Respawn), and safe at a berth (RULES §Stations) or in a Gamma-ray burst
+    // (RULES §Events): the engine refuses all three.
+    if (!canBeTargeted(opponent.player, situation.view.stations, now)) continue
+    const phase: FiringPhase | null =
+      scansPost && inScanRange(post, opponent.position)
+        ? 'post'
+        : scansPre && inScanRange(pre, opponent.position)
+          ? 'pre'
+          : null
     if (!phase) continue
     const forMission = interceptTargets.has(opponent.player.id)
     if (!forMission && (!parameters.scanUnknowns || opponent.unknownSlots.length === 0)) continue

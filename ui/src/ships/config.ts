@@ -14,6 +14,7 @@ import {
   type SubsystemType,
   baseFoldFuel,
   compressedFoldFuel,
+  tankCapacity,
 } from '@dangerous-inclinations/engine'
 
 import {
@@ -95,6 +96,7 @@ export const MODULE_NOTES: Partial<Record<SubsystemType, string>> = {
     fuel: baseFoldFuel(),
     compressed: compressedFoldFuel(),
   }),
+  fuel_tank: fill(notes.fuel_tank, { fuel: tankCapacity() }),
 }
 
 export function moduleAt(config: ShipConfig, id: MountId): SubsystemType | null {

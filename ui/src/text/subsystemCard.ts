@@ -46,6 +46,7 @@ export const SUBSYSTEM_CARD = {
     radiator: 'dissipates',
     fuel_compressor: 'jumps or folds',
     jump_drive: 'folds',
+    fuel_tank: 'pays fuel',
   } as Partial<Record<SubsystemType, string>>,
   /** The one short sentence a tile gets, for what its drawing cannot show. */
   sentences: {
@@ -60,6 +61,7 @@ export const SUBSYSTEM_CARD = {
     radiator: 'You dissipate {radiator} more heat at every check.',
     fuel_compressor: 'Your engines burn {compressed} fuel instead of {jump} on a jump or a fold.',
     jump_drive: 'Never onto a station.',
+    fuel_tank: 'Its track is extra fuel, not energy',
     engines: 'They do one thing a turn: burn, jump, fold or stop recoil.',
     rotation: 'You burn the way you face, and jump only facing prograde.',
     scoop: 'When you coast, gain fuel equal to your ring’s speed.',

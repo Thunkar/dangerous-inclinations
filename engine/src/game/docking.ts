@@ -28,6 +28,7 @@
  * berth afterwards is worth the ride the station gives you and the fuel your
  * scoop skims, and nothing else. Come back for more and it is a trip.
  */
+import { settleTanks } from './tank.ts'
 import type { GameState } from '../models/game.ts'
 import type { EventDraft } from '../models/events.ts'
 import type { Cargo, Mission, SaleKind } from '../models/missions.ts'
@@ -231,7 +232,12 @@ export function processDocking(
 
   // Tanker: the card's fuel goes into the drums and the card is done.
   if (sale?.kind === 'fuel') {
-    ship = { ...ship, reactionMass: ship.reactionMass - TANKER_FUEL }
+    const pumped = settleTanks(
+      { ...ship, reactionMass: ship.reactionMass - TANKER_FUEL },
+      player.id
+    )
+    ship = pumped.ship
+    events.push(...pumped.events)
     events.push({ type: 'fuel_pumped', playerId: player.id, amount: TANKER_FUEL, planetId })
   }
 

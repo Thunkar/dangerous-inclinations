@@ -252,7 +252,10 @@ export function breakSubsystem(
     allocatedEnergy: 0,
     isBroken: true,
     isRevealed: true,
+    // A broken fuel tank spills what it holds.
+    ...(sub.fuel !== undefined && { fuel: 0 }),
   })
+  if (sub.fuel) next = { ...next, reactionMass: next.reactionMass - sub.fuel }
   next = addHeat(next, energyLost)
   const events: EventDraft[] = []
   if (!sub.isRevealed) {

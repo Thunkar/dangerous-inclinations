@@ -21,7 +21,7 @@ export const AGENT_INTENT = {
   jump: '                                               // or { "kind": "jump", "destinationWellId": "planet-alpha", "adjustment": 0 }',
   fold: '                                               // or { "kind": "fold", "wellId": "planet-beta", "ring": 3, "sector": 10 } (jump drive: put down there, in this well or between the black hole and a planet, never on a station\'s sector; what comes after it is taken there)',
   cross:
-    '                                               // or { "kind": "cross" } (you start on a mouth of an open wormhole: out on the same ring and sector of the other; made facing prograde, so a retrograde ship rotates first)',
+    '                                               // or { "kind": "cross" } (you start at one end of an open wormhole: out on the same ring and sector at the other; made facing prograde, so a retrograde ship rotates first)',
   fire: '  "fire": [ { "weapon": "forward-0", "target": "<playerId>", "critical": "engines", "compensateRecoil": false, "when": "after" } ],',
   scan: '  "scan": { "target": "<playerId>", "slot": "side-1" },',
   repair:

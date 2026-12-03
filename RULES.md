@@ -9,8 +9,8 @@ A game of orbital manoeuvre, heat management and hidden objectives for 3–6 pla
 ## Components
 
 - The board: a black hole with 5 rings and three planets (Alpha, Beta, Gamma) with 4 rings each. Every ring has 24 sectors. Transfer lanes are drawn between the black hole's outer ring and each planet's outer ring.
-- Per player: a ship token, a Home marker, a loadout with 1 forward slot and 4 side slots, a small screen for your cards, a supply of energy cubes, a heat track (10) on the loadout, and a hull die and a fuel die beside it, each a d10 numbered 1 to 10 on its own stand. When your tank is empty, lift the fuel die off its stand: the stand reads 0.
-- Subsystems: railgun, sensor array, broadside laser, shields, radiator, fuel compressor, ballistic rack, missiles, plasma cannon, disruptor, jump drive. Take as many copies of a subsystem as you have slots it fits: two shields, four lasers, anything goes. Subsystems are double-sided: face-down shows only the slot type.
+- Per player: a ship token, a Home marker, a loadout with 1 forward slot and 4 side slots, a small screen for your cards, a supply of energy cubes, a heat track (10) on the loadout, and a hull die and a fuel die beside it, each a d10 numbered 1 to 10 on its own stand. When your fuel is 0, lift the fuel die off its stand: the stand reads 0. Three fuel cubes, for a fuel tank.
+- Subsystems: railgun, sensor array, broadside laser, shields, radiator, fuel compressor, ballistic rack, missiles, plasma cannon, disruptor, jump drive, fuel tank. Take as many copies of a subsystem as you have slots it fits: two shields, four lasers, anything goes. Subsystems are double-sided: face-down shows only the slot type.
 - Two decks of mission cards (primaries and secondaries), crate tokens and data tokens (each with a loot face on its back), wreck tokens, Escort markers, salvo tokens (each player has twelve in their colour: three each showing 1, 2, 3 and 4 missiles), station tokens, sale chips (six in each planet's colour), one d10.
 - The event deck: 24 cards, and a place beside the board for two of them face-up, Coming and Now (see Events).
 
@@ -66,7 +66,7 @@ Each planet has a station on **Ring 2**. Stations drift like ships, at Ring 2's 
 ## Setup
 
 1. **Missions.** Deal each player **three primary cards**, of which they keep **one**; then shuffle the secondary pile, deal **three** to each player, and each keeps **all three**. Kept cards go face-down behind the screen; the cards you leave go face-down onto one shared discard pile. Cards and loadout are chosen together: keep nothing your loadout could never complete (see Missions).
-2. **Loadout.** Each player fills their loadout: 1 forward subsystem (railgun, disruptor, sensor array, fuel compressor, shields, missiles or jump drive) and 4 side subsystems (laser, plasma cannon, disruptor, radiator, shields, ballistic rack, missiles or jump drive); repeats are allowed. All subsystems are placed **face-down**. Engines, manoeuvring thrusters and fuel scoop are printed on every loadout, face-up.
+2. **Loadout.** Each player fills their loadout: 1 forward subsystem (railgun, disruptor, sensor array, fuel compressor, shields, missiles or jump drive) and 4 side subsystems (laser, plasma cannon, disruptor, radiator, shields, ballistic rack, missiles, jump drive or fuel tank); repeats are allowed. All subsystems are placed **face-down**. Engines, manoeuvring thrusters and fuel scoop are printed on every loadout, face-up.
 3. **Deployment.** In **reverse turn order** (the last player places first, the first player last), each player places their ship, facing prograde, on **Black Hole Ring 2, 3 or 4**, **at least three sectors from every ship already placed** (if no sector qualifies, the one farthest from them), and puts their Home marker there. Everyone starts around the hole and scatters from there; missions are secret, so pick your ring and sector with them in mind (Ring 4 drifts 2 sectors a turn and a soft burn outward lands on the same sector of the lane ring; Ring 3 drifts 4 and Ring 2 drifts 6, closer to the others and further from the lanes).
 4. Set your hull die and your fuel die to 10 and your heat track to 0, all in the open. Energy cubes sit in the supply until something calls for them. Only your cards and the ammo in a face-down missiles subsystem sit behind the screen.
 
@@ -82,7 +82,7 @@ Otherwise:
 2. **Actions,** in any order you choose. Each subsystem does one thing a turn (a ballistic rack also intercepts during other players' turns). Seize, Survey, Salvage and Mark use no subsystem and cost no energy. They happen on the spot, like a shot: do them where your ship is, before you move or after.
    - **Power.** Put energy on your shields (1 or 2), a ballistic rack (2) or a sensor array (2). They work until your next turn (see Energy and Heat).
    - **Rotate.** Flip facing (prograde ↔ retrograde). Thrusters take 1 energy.
-   - **Move.** Exactly one of: _coast_, _burn_, _jump_, _fold_ or, from an open wormhole's mouth, _cross_ (see Events). If you take no move, you coast after your other actions.
+   - **Move.** Exactly one of: _coast_, _burn_, _jump_, _fold_ or, from either end of an open wormhole, _cross_ (see Events). If you take no move, you coast after your other actions.
    - **Fire.** Any number of weapons, each at its own point in the sequence (before or after your move). A missile flies and attacks the moment you launch it (see Weapons). If a ship you meant to fire at was destroyed earlier in your turn, that shot simply isn't taken.
    - **Scan.** With a sensor array (see Hidden Information).
    - **Seize.** With a Piracy card, while you share a sector with an undocked ship carrying cargo and you are not moored, take one item of your choice from it (see Missions). Seize before you fire at that ship: a ship destroyed earlier in your turn takes its cargo down with it, and there is nothing left to take.
@@ -137,6 +137,7 @@ Once a round, after the last player's turn, the board takes a turn of its own, i
 | Plasma cannon (side)          | 3      | 4 damage, ±1 ring, ±1 sector, one side only; 1 shield energy stops 2 damage                         |
 | Disruptor (either)            | 3      | No damage, ±2 rings/same ring, ±2 sectors; a hit breaks the named subsystem                         |
 | Jump drive (either)           | 3      | Fold (8 fuel, 6 with a compressor; 3 on the engines): your move puts you in your well or between the black hole and a planet |
+| Fuel tank (side)              | none   | 3 more fuel, on top of your own (see Fuel tank)                                                     |
 
 ---
 
@@ -173,6 +174,10 @@ A fold costs **8 fuel** and puts 3 energy on the drive and 3 on your engines. Th
 ### Rotation
 
 Puts 1 energy on the thrusters. Rotate before your burn to choose its direction.
+
+### Fuel tank
+
+A fuel tank holds **3 fuel** on top of your own. **Spend your own fuel first. The tank pays only what your own fuel cannot.** While it is face-down it is full, and its fuel is behind your screen. The first time it pays, turn it face-up and put what it has left in its channel as fuel cubes. Fuel you take aboard (the scoop, a Penrose window) brings your fuel die up to 10 first, then fills the tank. Fuel cubes are fuel, not energy, so they make no heat. A broken tank spills its fuel (take its cubes off) and holds nothing until it is repaired. Respawning fills it. The tank's fuel pays for burns, jumps, folds and a Tanker like any other fuel, and it counts in a tiebreak.
 
 ---
 
@@ -225,6 +230,7 @@ Your subsystems start face-down. **A subsystem is turned face-up the first time 
 | Radiator        | your heat is above 5 at a heat check, before dissipating (it is visibly dissipating)            |
 | Fuel compressor | a jump or a fold costs less fuel for it                                                         |
 | Jump drive      | it folds                                                                                        |
+| Fuel tank       | it pays what your own fuel cannot                                                               |
 | Any subsystem   | it is broken by a critical                                                                      |
 
 **Powering a subsystem does not turn it over.** The energy goes on the slot where
@@ -234,8 +240,8 @@ secrets at the end of the game. What gives a subsystem away is doing its job.
 
 Face-up subsystems stay face-up, even after respawn.
 
-**Public:** positions, facing, hull, heat, **fuel**, the energy cubes on every slot, Home markers, what you carry, by kind (a crate, loot or data), face-up subsystems and **the missiles left in a face-up missiles subsystem**, broken fixed systems, completed missions, wrecks and Escort markers.
-**Private:** what a face-down subsystem is, the ammo in a face-down missiles subsystem, missions in hand, where your cargo is going.
+**Public:** positions, facing, hull, heat, **fuel** (your die and the cubes in a face-up tank), the energy cubes on every slot, Home markers, what you carry, by kind (a crate, loot or data), face-up subsystems and **the missiles left in a face-up missiles subsystem**, broken fixed systems, completed missions, wrecks and Escort markers.
+**Private:** what a face-down subsystem is, the ammo in a face-down missiles subsystem, the fuel in a face-down tank (it is full), missions in hand, where your cargo is going.
 
 Energy is the tell. Using a subsystem turns it face-up, so energy on a **face-down** slot between turns means it was powered, not used: one can only be a half shield, and two is a full shield, a ballistic rack or a sensor array. That is a deduction from the energy, not a reveal: the subsystem is still face-down and a scan still costs you a turn to be sure. Shields go in the bow or on a side precisely so that a loaded bow is a guess and not a certain sensor array.
 
@@ -310,18 +316,18 @@ Shuffle the event deck at setup and put it face-down beside the board. It has tw
 
 **Hazards** hit a ship whose own turn **ends** on their cells, at its heat check, before the check is worked out. A moored ship and a ship on its first turn back are not hit.
 
-- **Gamma-ray burst** (three cards, one for each planet's lanes: Alpha's beams are black hole sectors 5–6 and 17–18, Beta's 1–2 and 13–14, Gamma's 9–10 and 21–22). A ship that ends its turn on black hole sectors of the card's beams, on any ring, takes 5 heat.
 - **Tidal disruption.** A ship that ends its turn on black hole ring 1 takes 2 damage. It is a hit with no roll: shields absorb it as they absorb a weapon's, the points they absorb are heat, and there is no critical.
 - **Radiation belt** (one for each planet). A ship that ends its turn on the planet's ring 1 takes 5 heat.
 
 **Fields** change a rule.
 
+- **Gamma-ray burst** (three cards, one for each planet's lanes: Alpha's beams are black hole sectors 5–6 and 17–18, Beta's 1–2 and 13–14, Gamma's 9–10 and 21–22, on every ring). Nobody can fire or scan into or out of the beams, missiles included: a missile that reaches a ship in them does not attack and flies on. What counts is where the ships are at that moment, so you can fire after you move out, or before you move in.
 - **Magnetic storm** (one for the black hole and one for each planet). Shields don't work in the card's well: they absorb nothing, stop no disruptor, and you cannot power them there.
 - **Collapse.** When the card becomes Now, every open wormhole closes.
 
 **Windows** open a way through.
 
-- **Wormhole** (four cards: the black hole to Alpha at sectors 4–6, to Beta at 12–14 and to Gamma at 20–22, and Alpha to Beta at 8–10, every mouth on ring 3). When the card becomes Now its two mouths open, and they stay open until a Collapse; several can be open at once. From a mouth, facing prograde (rotate first), your move may **cross** to the same sector of the other mouth: 3 fuel (1 with a compressor, as a jump), 3 energy on the engines, no drift. You can act before and after it, as around any move. You cannot cross on a quiet turn, and missiles never cross.
+- **Wormhole** (four cards: the black hole to Alpha at sectors 4–6, to Beta at 12–14 and to Gamma at 20–22, and Alpha to Beta at 8–10, both ends on ring 3). When the card becomes Now the wormhole opens, and it stays open until a Collapse; several can be open at once. Facing prograde at one end (rotate first), your move may **cross** to the same sector at the other end: 3 fuel (1 with a compressor, as a jump), 3 energy on the engines, no drift. You can act before and after it, as around any move. You cannot cross on a quiet turn, and missiles never cross.
 - **Penrose window.** A burn outward from black hole ring 1 or 2 gives you its fuel instead of costing it, up to a full tank.
 - **Derelict** (two cards: black hole ring 4, sector 6 and ring 2, sector 18). When the card becomes Now, put a wreck on its sector. It belongs to nobody, drifts like any wreck, and stays after the card is discarded until a ship salvages it. Its black box counts for Salvage like any other.
 
@@ -337,7 +343,7 @@ Shuffle the event deck at setup and put it face-down beside the board. It has tw
 | Heat track       | 10 (the redline). Above it at a check: hull damage, then dissipate and carry the rest                                                                                                                                         |
 | Dissipation      | 5 (+2 per radiator), at every check. Heat does not reset                                                                                                                                                                      |
 | Hull             | 10                                                                                                                                                                                                                            |
-| Fuel             | 10                                                                                                                                                                                                                            |
+| Fuel             | 10 of your own, +3 a fuel tank (your own pays first)                                                                                                                                                                          |
 | Sectors per ring | 24                                                                                                                                                                                                                            |
 | Drift            | black hole 8/6/4/2/1 · planet 6/4/2/1, innermost first                                                                                                                                                                        |
 | Station ring     | planet Ring 2; Ring 1 is faster, so it is how you catch one                                                                                                                                                                   |
@@ -364,7 +370,7 @@ Shuffle the event deck at setup and put it face-down beside the board. It has tw
 | Escort           | mark is an action: on the ring of an undocked rival carrying cargo, and not moored, put your marker on it                                                                                                                     |
 | Ammo             | private while the missiles subsystem is face-down; public once it has fired                                                                                                                                                   |
 | Salvo            | one action launches any number of your missiles at one ship, for the subsystem's 2 energy once; a rack with energy on it rolls at 4 of them a turn, one rack per 4, and each rack that rolls is 2 heat on your track          |
-| Events           | in the environmental turn, after the stations and wrecks: discard Now, Coming to Now, draw into Coming; a hazard hits a ship whose turn ends on its cells, at its check; an open Wormhole's crossing faces prograde, 3 fuel (1 with a compressor) and engines 3; it stays open until a Collapse |
+| Events           | in the environmental turn, after the stations and wrecks: discard Now, Coming to Now, draw into Coming; a hazard hits a ship whose turn ends on its cells, at its check; nobody fires or scans into or out of a Gamma-ray burst; an open Wormhole's crossing faces prograde, 3 fuel (1 with a compressor) and engines 3; it stays open until a Collapse |
 | Win              | 3 points end the round (primaries 2, secondaries 1); highest score, then hull, then fuel, then the earlier seat                                                                                                               |
 | Hand             | 1 primary of 3 dealt, 3 of 3 secondaries. Five points held, three win: the primary and any secondary, or all three secondaries                                                                                      |
 

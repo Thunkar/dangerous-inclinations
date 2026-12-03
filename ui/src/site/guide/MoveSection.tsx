@@ -11,12 +11,14 @@ import {
   BLACKHOLE_RINGS,
   BURN_COSTS,
   COMPRESSED_JUMP_MASS,
+  MAX_REACTION_MASS,
   MAX_SECTOR_ADJUSTMENT,
   SUBSYSTEM_CONFIGS,
   WELL_TRANSFER_COSTS,
   fill,
   baseFoldFuel,
   compressedFoldFuel,
+  tankCapacity,
 } from '@dangerous-inclinations/engine'
 import { FONT_DISPLAY, PRESS } from '../../design/press'
 import { Body, Display, Slab } from '../poster'
@@ -332,6 +334,13 @@ export function MoveSection() {
         <PhaseStrip />
         <Body size="0.92rem" color={PRESS.inkSoft} sx={{ mt: 0.5 }}>
           {T.phasing.jump}
+        </Body>
+      </Box>
+
+      <Box sx={{ mb: 5 }}>
+        <SubHead>{T.tank.title}</SubHead>
+        <Body size="0.92rem" color={PRESS.inkSoft}>
+          {rich(T.tank.text, { own: MAX_REACTION_MASS, tank: tankCapacity() })}
         </Body>
       </Box>
 

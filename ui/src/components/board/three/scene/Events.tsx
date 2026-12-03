@@ -88,7 +88,7 @@ const CardMarks = memo(function CardMarks({ marks }: { marks: EventMarks }) {
   return (
     <>
       <WedgeField
-        cells={marks.hazard}
+        cells={marks.cells}
         band={WEDGE_BAND}
         color={TABLE.event}
         fillOpacity={ink.fill}

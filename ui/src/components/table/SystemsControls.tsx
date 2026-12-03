@@ -24,11 +24,12 @@ import {
   SCAN_SECTOR_RANGE,
   SHIELD_POINTS_PER_ENERGY,
   SLOT_IDS,
-  canFireFrom,
   fill,
   getSubsystemConfig,
+  inBurst,
   interceptsPerRack,
   isOpeningRound,
+  isMooredMidTurn,
   isPowerableType,
   isQuietTurn,
 } from '@dangerous-inclinations/engine'
@@ -66,13 +67,21 @@ export function SystemsControls() {
    * A turn that arrives at a berth is not moored until it docks, so it fires
    * before and after its move.
    */
-  const atBerth = !canFireFrom(plan.me.ship, plan.finalPosition.position, view.stations)
+  const atBerth = isMooredMidTurn(view.stations, plan.me.ship, plan.finalPosition.position)
+  /**
+   * Every step of the turn happens in a Gamma-ray burst: it starts there and
+   * ends there. Nobody fires or scans out of one (RULES §Events). A turn that
+   * moves in or out of one acts before or after its move.
+   */
+  const now = view.eventSlots.now
+  const inBurstAllTurn = inBurst(now, plan.me.ship) && inBurst(now, plan.finalPosition.position)
 
   const fireBlock = (sub: Subsystem): string | null => {
     if (sub.isBroken) return T.broken
     if (sub.type === 'missiles' && (sub.ammo ?? 0) <= 0) return T.noMissiles
     if (quietBlock) return quietBlock
     if (atBerth) return T.mooredNoFire
+    if (inBurstAllTurn) return T.burstNoFire
     return null
   }
 
@@ -130,7 +139,9 @@ export function SystemsControls() {
               <ScanButton
                 sub={sub}
                 disabled={disabled}
-                blocked={sub.isBroken ? T.broken : quietBlock}
+                blocked={
+                  sub.isBroken ? T.broken : (quietBlock ?? (inBurstAllTurn ? T.burstNoScan : null))
+                }
               />
             </SystemRow>
           ))}

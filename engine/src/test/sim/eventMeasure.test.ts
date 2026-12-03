@@ -186,3 +186,46 @@ describe('eventDeckStatsOf: the wormholes', () => {
     expect(stats[key as keyof typeof stats]).toBe(n)
   })
 })
+
+describe('eventDeckStatsOf: the Gamma-ray burst', () => {
+  const ev = (e: Partial<GameEvent> & { type: GameEvent['type'] }) =>
+    ({ turn: 3, ...e }) as GameEvent
+  // Card 0 is Alpha's burst: black hole sectors 5–6 and 17–18 on every ring.
+  const burst = eventCard(0)
+  const bh = (ring: number, sector: number) => ({ wellId: 'blackhole', ring, sector })
+  const coasted = (playerId: string, to: ReturnType<typeof bh>) =>
+    ev({ type: 'coasted', playerId, to, scooped: false, heat: 0 })
+  const stats = eventDeckStatsOf({
+    eventsNow: [{ round: 3, cardId: burst.id, kind: burst.kind, leaderId: null }],
+    turns: [
+      {
+        // The burst reaches Now after this turn: a turn on its cells before counts nothing.
+        turnNumber: 2,
+        playerId: 'p1',
+        actions: [],
+        events: [
+          coasted('p1', bh(3, 5)),
+          ev({ type: 'event_now', cardId: burst.id, kind: burst.kind, discarded: null }),
+        ],
+      },
+      // Ends on the beam: counted. Another ship's move on the beam is not this turn's.
+      { turnNumber: 3, playerId: 'p1', actions: [], events: [coasted('p1', bh(2, 18))] },
+      { turnNumber: 3, playerId: 'p2', actions: [], events: [coasted('p2', bh(3, 9))] },
+      {
+        // Destroyed on the beam: off the board, not in the burst.
+        turnNumber: 3,
+        playerId: 'p3',
+        actions: [],
+        events: [
+          coasted('p3', bh(4, 6)),
+          ev({ type: 'ship_destroyed', victimId: 'p3', cause: 'heat' }),
+        ],
+      },
+    ],
+  })
+
+  it('counts a use for each turn a ship ends on its cells while it is in force', () => {
+    expect(stats.burstTurns).toBe(1)
+    expect(stats.byKind.gamma_ray_burst?.used).toBe(1)
+  })
+})

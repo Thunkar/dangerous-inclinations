@@ -40,6 +40,11 @@ export const TOOLS = {
     retrograde: 'Retrograde',
     fuel: 'Fuel',
     fuelAloud: 'fuel',
+    /** Fuel tanks carried: the fuel stepper's top rises with them. */
+    tanks: 'Fuel tanks',
+    tanksAloud: 'fuel tanks',
+    /** The fuel stepper's label with a tank aboard: the ship's own fuel, then the tanks'. */
+    fuelSplit: 'Fuel · {own} + {tank}',
     arriveWith: 'Arrive with',
     arriveWithAloud: 'fuel left on arrival',
     compressor: 'Compressor',
@@ -115,6 +120,7 @@ export const TOOLS = {
     fire: 'fire',
     radiator: '+{dissipation} dissipate',
     compressor: 'jump: {fuel} fuel',
+    tank: '+{fuel} fuel, no heat',
     fold: 'fold',
     broken: 'Broken',
     /** The slot's subsystem picker, read aloud. */

@@ -11,6 +11,7 @@
  * as one of the three subsystems that work on other players' turns (see
  * {@link suspectedWeapon}).
  */
+import { fuelCapacity } from '../game/tank.ts'
 import type { Player, Position, Station } from '../models/game.ts'
 import type { EventCard } from '../models/eventDeck.ts'
 import { shieldsDown } from '../game/eventDeck.ts'
@@ -19,7 +20,6 @@ import { getSubsystemConfig, isWeaponType, SHIELD_POINTS_PER_ENERGY } from '../m
 import type { GameView, PlayerView, SlotView } from '../game/view.ts'
 import { positionOf, sectorDistance } from '../game/geometry.ts'
 import { getDissipationCapacity, hasWorkingCompressor } from '../game/ship.ts'
-import { MAX_REACTION_MASS } from '../models/game.ts'
 import { heatBudget } from '../game/heat.ts'
 import { canEngage } from '../game/targeting.ts'
 import { isMooredAt } from '../game/stations.ts'
@@ -193,7 +193,7 @@ function analyzeStatus(me: Player, stations: Station[] = []): BotStatus {
     dissipation,
     heatBudget: heatBudget(ship.heat.currentHeat),
     reactionMass: ship.reactionMass,
-    maxReactionMass: MAX_REACTION_MASS,
+    maxReactionMass: fuelCapacity(ship),
     position: positionOf(ship),
     facing: ship.facing,
     moored: isMooredAt(stations, positionOf(ship)),

@@ -3,8 +3,7 @@
  *
  * The head is ink with the family over the name and the event's mark on a red
  * block; under it a map of the well with the cells the event takes in red,
- * the place spelled out beneath; then the rule in one sentence, a line of
- * lore, and the black foot with the card's place in the deck. Black and one
+ * the place spelled out beneath; then the rule, and the black foot with the card's place in the deck. Black and one
  * red on the press's paper, the planets in their own inks. The words are in
  * `text/eventCards.ts`, the places in `deck.ts`.
  */
@@ -224,17 +223,14 @@ function Outward({ cx, cy, radius }: { cx: number; cy: number; radius: number })
 function words(spec: EventCardSpec) {
   const c = T.cards[spec.kind]
   const slots = { ...spec.slots } as Record<string, string | number>
-  if (typeof slots.wellIn === 'string')
-    slots.wellIn = T.wellIn[slots.wellIn as keyof typeof T.wellIn]
   return {
     name: c.name,
     rule: fill(c.rule, slots),
-    lore: fill(c.lore, slots),
     where: fill(c.where, slots),
   }
 }
 
-/** The printed words of the card at `index` in the deck (its engine id): name, rule, lore and place. */
+/** The printed words of the card at `index` in the deck (its engine id): name, rule and place. */
 export function eventWords(index: number) {
   return words(EVENT_DECK[index])
 }
@@ -259,7 +255,6 @@ export function EventFront({ index }: { index: number }) {
           <div className="di-ev-where">{w.where}</div>
         </div>
         <div className="di-ev-rule">{w.rule}</div>
-        <div className="di-ev-lore">{w.lore}</div>
         <div className="di-ev-foot">
           <span>{T.deck}</span>
           <span>{fill(T.serial, { n: index + 1, total: EVENT_DECK.length })}</span>

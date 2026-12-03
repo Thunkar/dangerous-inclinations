@@ -12,6 +12,7 @@ import { createGame } from '../../game/setup.ts'
 import { executeTurn } from '../../game/turns.ts'
 import { viewFor } from '../../game/view.ts'
 import { walkTurn } from '../../game/walk.ts'
+import { processOwnerMissiles } from '../../game/missiles.ts'
 import { driftPosition, ringVelocity, wrapSector } from '../../game/geometry.ts'
 import { setupBotGame } from '../../sim/runGame.ts'
 import { parseRuleOverrides } from '../../sim/ruleOverrides.ts'
@@ -38,7 +39,9 @@ import {
   rotate,
   salvage,
   salvageMission,
+  scan,
   withEventNow,
+  withMissile,
   withMissions,
   withPlayer,
   withPower,
@@ -208,9 +211,9 @@ describe('hazards: a turn that ends on the cells pays at its check', () => {
   const beam = burst.place.kind === 'cells' ? burst.place.arcs[0].from : -1
 
   it.each<[EventKind, Position, number]>([
-    ['gamma_ray_burst', { wellId: BH, ring: 3, sector: beam }, HAZARD_HEAT],
-    ['gamma_ray_burst', { wellId: BH, ring: 1, sector: beam + 1 }, HAZARD_HEAT],
-    ['gamma_ray_burst', { wellId: BH, ring: 3, sector: beam + 2 }, 0],
+    // A burst is a field, not a hazard: its cells put nothing on the track.
+    ['gamma_ray_burst', { wellId: BH, ring: 3, sector: beam }, 0],
+    ['gamma_ray_burst', { wellId: BH, ring: 1, sector: beam + 1 }, 0],
     ['radiation_belt', { wellId: ALPHA, ring: 1, sector: 5 }, HAZARD_HEAT],
     ['radiation_belt', { wellId: ALPHA, ring: 2, sector: 15 }, 0],
     ['quiet_sky', { wellId: BH, ring: 1, sector: 5 }, 0],
@@ -222,11 +225,9 @@ describe('hazards: a turn that ends on the cells pays at its check', () => {
     expect(eventsOf(result.events, 'heat_check')[0]).toMatchObject({ heat, cubes: 0 })
   })
 
-  it.each<[EventKind, Position]>([
-    ['gamma_ray_burst', { wellId: BH, ring: 3, sector: beam }],
-    ['radiation_belt', { wellId: ALPHA, ring: 1, sector: 5 }],
-  ])('%s puts 5 heat on the track', (kind, at) => {
-    const result = executeTurnAs(withEventNow(endingOn(at), kind), coast(1))
+  it('a Radiation belt puts 5 heat on the track', () => {
+    const at = { wellId: ALPHA, ring: 1, sector: 5 }
+    const result = executeTurnAs(withEventNow(endingOn(at), 'radiation_belt'), coast(1))
     expect(eventsOf(result.events, 'hazard_hit')[0].heat).toBe(5)
   })
 
@@ -352,6 +353,93 @@ describe('Magnetic storm: shields do not work in its well', () => {
     const actions = botDecideActions(viewFor(state, 'p1')).actions
     expect(actions.filter(a => a.type === 'power' && a.data.subsystemId === 'side-2')).toEqual([])
     expect(executeTurn(state, actions).errors).toBeUndefined()
+  })
+})
+
+describe('Gamma-ray burst: nobody fires or scans into or out of it', () => {
+  // Alpha's burst beams are black hole sectors 5–6 and 17–18 on every ring.
+  // Ring 5 drifts a sector a turn, so a coast from 6 leaves the beam and one
+  // from 4 enters it.
+  type Act = (sequence: number) => Omit<PlayerAction, 'playerId'>
+  type Loadout = (typeof LOADOUTS)[keyof typeof LOADOUTS]
+  const on = (sector: number) => ({ ring: 5, sector })
+  const railgun: Act = (sequence: number) => fire(sequence, 'forward-0', 'p2', 'engines', true)
+  const salvo: Act = (sequence: number) => fire(sequence, 'side-3', 'p2', 'engines', undefined, 1)
+  const emp: Act = (sequence: number) => fire(sequence, 'forward-0', 'p2', 'side-0')
+  const peek: Act = (sequence: number) => scan(sequence, 'p2')
+
+  /** The codes the walk of p1's turn gives, and whether the referee refuses it. */
+  function judge(
+    kind: EventKind,
+    p1: number,
+    p2: number,
+    loadout: Loadout,
+    actions: Omit<PlayerAction, 'playerId'>[]
+  ) {
+    const state = withEventNow(makeTwoPlayerGame({ ...on(p1), loadout }, on(p2)), kind)
+    const stamped = actions.map(a => ({ ...a, playerId: 'p1' }) as PlayerAction)
+    return {
+      codes: walkTurn(viewFor(state, 'p1'), stamped).refusals.map(r => r.code),
+      refused: executeTurn(state, stamped).errors !== undefined,
+    }
+  }
+
+  it.each<[string, EventKind, number, number, Loadout, Act, string[]]>([
+    ['a railgun out of it', 'gamma_ray_burst', 6, 9, LOADOUTS.gunship, railgun, ['burstNoFire']],
+    ['a railgun into it', 'gamma_ray_burst', 3, 5, LOADOUTS.gunship, railgun, ['burstTarget']],
+    ['a railgun beside it', 'gamma_ray_burst', 7, 9, LOADOUTS.gunship, railgun, []],
+    ['a railgun with no burst', 'quiet_sky', 6, 9, LOADOUTS.gunship, railgun, []],
+    ['a salvo out of it', 'gamma_ray_burst', 6, 9, LOADOUTS.gunship, salvo, ['burstNoFire']],
+    ['a salvo into it', 'gamma_ray_burst', 3, 5, LOADOUTS.gunship, salvo, ['burstTarget']],
+    ['a salvo with no burst', 'quiet_sky', 3, 5, LOADOUTS.gunship, salvo, []],
+    ['a disruptor out of it', 'gamma_ray_burst', 6, 8, LOADOUTS.disruptor, emp, ['burstNoFire']],
+    ['a disruptor into it', 'gamma_ray_burst', 3, 5, LOADOUTS.disruptor, emp, ['burstTarget']],
+    ['a disruptor with no burst', 'quiet_sky', 3, 5, LOADOUTS.disruptor, emp, []],
+    ['a scan out of it', 'gamma_ray_burst', 6, 8, LOADOUTS.sensor, peek, ['burstNoScan']],
+    ['a scan into it', 'gamma_ray_burst', 3, 5, LOADOUTS.sensor, peek, ['burstScan']],
+    ['a scan beside it', 'gamma_ray_burst', 7, 9, LOADOUTS.sensor, peek, []],
+    ['a scan with no burst', 'quiet_sky', 6, 8, LOADOUTS.sensor, peek, []],
+  ])('%s, refused with the codes listed', (_case, kind, p1, p2, loadout, act, codes) => {
+    const judged = judge(kind, p1, p2, loadout, [act(1)])
+    expect(judged.codes).toEqual(codes)
+    expect(judged.refused).toBe(codes.length > 0)
+  })
+
+  it.each<[string, number, number, Loadout, Act, boolean, string[]]>([
+    ['a railgun after a move out of it', 6, 9, LOADOUTS.gunship, railgun, true, []],
+    ['a railgun before a move out of it', 6, 9, LOADOUTS.gunship, railgun, false, ['burstNoFire']],
+    ['a railgun before a move into it', 4, 8, LOADOUTS.gunship, railgun, false, []],
+    ['a railgun after a move into it', 4, 8, LOADOUTS.gunship, railgun, true, ['burstNoFire']],
+    ['a scan after a move out of it', 6, 9, LOADOUTS.sensor, peek, true, []],
+    ['a scan before a move out of it', 6, 9, LOADOUTS.sensor, peek, false, ['burstNoScan']],
+  ])('%s, refused with the codes listed', (_case, p1, p2, loadout, act, afterMove, codes) => {
+    const actions = afterMove ? [coast(1), act(2)] : [act(1), coast(2)]
+    const judged = judge('gamma_ray_burst', p1, p2, loadout, actions)
+    expect(judged.codes).toEqual(codes)
+    expect(judged.refused).toBe(codes.length > 0)
+  })
+
+  it.each([
+    ['with no burst', 'quiet_sky' as EventKind, true],
+    ['in the burst', 'gamma_ray_burst' as EventKind, false],
+  ])('a missile on the sector of a ship %s attacks: %s', (_case, kind, attacks) => {
+    const state = withMissile(
+      withEventNow(makeTwoPlayerGame({ ring: 3, sector: 12 }, { ring: 3, sector: 5 }), kind),
+      { ring: 3, sector: 5 }
+    )
+    const result = processOwnerMissiles(state, 'p1')
+    expect(eventsOf(result.events as never, 'attack_resolved').length > 0).toBe(attacks)
+    // One that does not attack flies on with a move behind it.
+    expect(result.state.missiles.length).toBe(attacks ? 0 : 1)
+  })
+
+  it('puts no heat on a ship whose turn ends in it', () => {
+    const state = withEventNow(makeTwoPlayerGame(on(5)), 'gamma_ray_burst')
+    const result = executeTurnAs(state, coast(1))
+    expect(result.errors).toBeUndefined()
+    expect(getShip(result.gameState, 'p1')).toMatchObject(on(6))
+    expect(eventsOf(result.events, 'hazard_hit')).toHaveLength(0)
+    expect(eventsOf(result.events, 'heat_check')[0]).toMatchObject({ heat: 0 })
   })
 })
 

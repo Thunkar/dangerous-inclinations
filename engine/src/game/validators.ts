@@ -47,7 +47,13 @@ import { SCAN_SECTOR_RANGE, SURVEY_RING } from '../models/missions.ts'
 import { positionOf, ringVelocity, samePosition } from './geometry.ts'
 import { findSubsystem, hasWorkingCompressor, isOnBoard, requestedDraw } from './ship.ts'
 import { recoilRing, ringAfter } from './movement.ts'
-import { canBeTargeted, isTouchable, canFireFrom, isInWeaponRange } from './targeting.ts'
+import {
+  canBeTargeted,
+  canFireFrom,
+  canScanFrom,
+  isInWeaponRange,
+  isTouchable,
+} from './targeting.ts'
 import { findReadySensor, inScanRange } from './scan.ts'
 import { isMooredAt, isMooredMidTurn } from './stations.ts'
 import { freePiracyCards, seizableAt } from './piracy.ts'
@@ -56,7 +62,7 @@ import { onSurveyRing, surveyToTake } from './survey.ts'
 import { salvageToTake } from './salvage.ts'
 import { foldFuel, foldReaches, isBoardPosition, isStationSector, jumpDriveOf } from './fold.ts'
 import { seatPosition, type TableSeat, type TurnTable } from './table.ts'
-import { penroseGain, shieldsDown, stormWell } from './eventDeck.ts'
+import { inBurst, penroseGain, shieldsDown, stormWell } from './eventDeck.ts'
 import { crossingExit, crossingFuel } from './wormhole.ts'
 import { getGravityWell } from '../models/gravityWells.ts'
 import {
@@ -402,7 +408,10 @@ function fireRefusals(table: TurnTable, actor: Player, action: FireWeaponAction)
   // ship is moored from the moment it docks at the end of the turn it arrives
   // until it leaves the sector: one that began the turn at a berth fires once
   // it has burned off, and one arriving this turn fires before and after its move.
-  if (!canFireFrom(table.start, positionOf(ship), table.stations)) return [refusal('mooredNoFire')]
+  // Nor does anything fire out of a Gamma-ray burst (RULES §Events), read
+  // where the ship is at the shot.
+  if (!canFireFrom(table.start, positionOf(ship), table.stations, table.now))
+    return [refusal(inBurst(table.now, ship) ? 'burstNoFire' : 'mooredNoFire')]
   const weapon = findSubsystem(ship, action.data.subsystemId)
   if (!weapon) return [refusal('noSubsystem', { id: action.data.subsystemId })]
   if (!isWeaponType(weapon.type)) return [subsystemRefusal('notWeapon', weapon)]
@@ -430,9 +439,13 @@ function fireRefusals(table: TurnTable, actor: Player, action: FireWeaponAction)
   const { refused: named, seat: target } = rivalAt(table, actor, action.data.targetPlayerId)
   refused.push(...named)
   if (target) {
-    // A berth is safe: no weapon reaches it, missiles included.
-    if (!canBeTargeted(target, table.stations))
-      refused.push(refusal('mooredTarget', { name: target.name }))
+    // A berth is safe, and so is a burst: no weapon reaches either, missiles included.
+    if (!canBeTargeted(target, table.stations, table.now))
+      refused.push(
+        refusal(inBurst(table.now, seatPosition(target)!) ? 'burstTarget' : 'mooredTarget', {
+          name: target.name,
+        })
+      )
     if (!isInWeaponRange(weapon, ship, seatPosition(target)!))
       refused.push(subsystemRefusal('outOfRange', weapon, { name: target.name }))
     if (!target.slots.includes(action.data.criticalTarget))
@@ -457,14 +470,21 @@ function scanRefusals(table: TurnTable, actor: Player, action: ScanAction): Refu
   const ship = actor.ship
   const quiet = quietRefusal(table, actor)
   if (quiet) return [quiet]
+  // Nothing scans out of a Gamma-ray burst (RULES §Events); a berth does not stop it.
+  if (!canScanFrom(positionOf(ship), table.now)) return [refusal('burstNoScan')]
   const sensor = ship.subsystems.find(s => s.type === 'sensor_array')
   if (!sensor) return [refusal('noSensor')]
   if (!findReadySensor(ship)) return [subsystemRefusal(sensor.isBroken ? 'broken' : 'used', sensor)]
   const { refused, seat: target } = rivalAt(table, actor, action.data.targetPlayerId)
   if (!target) return refused
-  // A berth is safe from scans too (RULES §Stations); a moored ship may still scan.
-  if (!canBeTargeted(target, table.stations))
-    refused.push(refusal('mooredScan', { name: target.name }))
+  // A berth is safe from scans too (RULES §Stations), and so is a burst (RULES
+  // §Events); a moored ship may still scan.
+  if (!canBeTargeted(target, table.stations, table.now))
+    refused.push(
+      refusal(inBurst(table.now, seatPosition(target)!) ? 'burstScan' : 'mooredScan', {
+        name: target.name,
+      })
+    )
   if (!inScanRange(ship, seatPosition(target)!))
     refused.push(refusal('scanRange', { name: target.name, range: SCAN_SECTOR_RANGE }))
   // Naming a slot you already know is fine: the scan peeks the next face-down

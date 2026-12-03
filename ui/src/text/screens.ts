@@ -93,6 +93,8 @@ export const SCREENS = {
       dissipation: 'Dissipation',
       perTurn: '{value}/turn',
       fuel: 'Reaction mass',
+      /** With a fuel tank fitted: the ship's own fuel, then the tanks'. */
+      fuelSplit: '{own} + {tank}',
       systems: 'Systems',
     },
     storage: 'Browser storage is unavailable. Keep this page open until you submit.',
@@ -133,6 +135,8 @@ export const SCREENS = {
         'Either slot, {energy} cubes, {rings} rings and {sectors} sectors every way, no damage: a hit breaks the subsystem you name, unless a shield has energy unspent this turn; a critical breaks it anyway. Have you tried turning it off and on again?',
       jump_drive:
         'Either slot, {energy} cubes, {engines} on the engines and {fuel} fuel ({compressed} with a compressor): your move folds you anywhere in your well or between the black hole and a planet, never onto a station. Are we there yet?',
+      fuel_tank:
+        'Passive: {fuel} more fuel on top of your own, spent only once your own runs dry. A spare can for the long way home.',
     },
     /** The Systems tab (`ships/ShipControls.tsx`): role and preset, the mounts, the refit. */
     systems: {
@@ -155,7 +159,7 @@ export const SCREENS = {
         freighter: 'Shields, a laser and a jump drive: the cargo run, folded short',
         convoy: 'Two racks and shields: point defence, for Piracy or Escort',
         smuggler: 'Two launchers and shields: hits from across the well, for Salvage',
-        ghost: 'Disruptor, laser and plasma, no shields: break a pursuer, for Tanker',
+        ghost: 'Disruptor, laser, plasma and a fuel tank, no shields: break a pursuer, for Tanker',
       },
       ownLoadout: 'Loadout of your own: pick a preset to start from, or leave it.',
       mounts: '02 / Attachment points',

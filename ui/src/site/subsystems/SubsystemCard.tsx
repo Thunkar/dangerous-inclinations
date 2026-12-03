@@ -1,8 +1,8 @@
 /**
- * The subsystems card: fourteen tiles on the two faces of one card, each in
+ * The subsystems card: fifteen tiles on the two faces of one card, each in
  * its family's ink, the weapons and the sensor on the front and the systems
- * on the back, and on each face the title and the key to the marks in the
- * cell the tiles leave. The drawing carries the rule: a fan of the rings a
+ * on the back, and the title and the key to the marks in the cell the
+ * front's seven leave. The drawing carries the rule: a fan of the rings a
  * weapon or the sensor reaches, or a picture of what the subsystem does. A
  * tile's name band carries its numbers as marks in its corner, a line under
  * it the slot and the one thing that turns it face up, and one short
@@ -136,6 +136,7 @@ function bandMarks(type: SubsystemType): BandMark[] {
   if (damage !== undefined) marks.push({ kind: 'damage', value: damage })
   if (type === 'engines') marks.push({ kind: 'fuel', value: NUM.burnFuel })
   if (type === 'missiles') marks.push({ kind: 'missile', value: NUM.ammo })
+  if (type === 'fuel_tank') marks.push({ kind: 'fuel', value: NUM.tank })
   return marks
 }
 
@@ -345,8 +346,18 @@ function TitleTile() {
   )
 }
 
-/** A face: the title cell, then its seven tiles, row by row, zoomed into the frame's ink. */
-function SubsystemFace({ tiles }: { tiles: ReadonlyArray<TargetingType | UtilityType> }) {
+/**
+ * A face: its tiles row by row, zoomed into the frame's ink. The front's
+ * seven leave the first cell to the title and the key; the back's eight
+ * fill the grid.
+ */
+function SubsystemFace({
+  tiles,
+  title,
+}: {
+  tiles: ReadonlyArray<TargetingType | UtilityType>
+  title?: boolean
+}) {
   return (
     <Face>
       {/* Zoom, not a transform: a transformed box keeps its unscaled size in print layout. */}
@@ -361,7 +372,7 @@ function SubsystemFace({ tiles }: { tiles: ReadonlyArray<TargetingType | Utility
         }}
       >
         <PrintScale.Provider value={SX_SCALE}>
-          <TitleTile />
+          {title && <TitleTile />}
           {tiles.map(t => (
             <Tile key={t} type={t} />
           ))}
@@ -372,7 +383,7 @@ function SubsystemFace({ tiles }: { tiles: ReadonlyArray<TargetingType | Utility
 }
 
 /** The front: the weapons and the sensor. */
-export const SubsystemFront = () => <SubsystemFace tiles={TARGETING} />
+export const SubsystemFront = () => <SubsystemFace tiles={TARGETING} title />
 
 /** The back: the systems. */
 export const SubsystemBack = () => <SubsystemFace tiles={UTILITY} />

@@ -10,7 +10,13 @@ import { getSubsystemConfig, isPowerableType } from '../models/subsystems.ts'
 import type { GameView } from '../game/view.ts'
 import { positionOf, ringVelocity } from '../game/geometry.ts'
 import { inScanRange } from '../game/scan.ts'
-import { canBeTargeted, isTouchable, canFireFrom, isInWeaponRange } from '../game/targeting.ts'
+import {
+  canBeTargeted,
+  canFireFrom,
+  canScanFrom,
+  isInWeaponRange,
+  isTouchable,
+} from '../game/targeting.ts'
 import {
   legalMoves,
   projectPosition,
@@ -209,6 +215,7 @@ export function seatOptions(view: GameView): SeatOptions {
   // next is over (RULES §Destruction and Respawn), so it is on nobody's
   // target list while the flag is up.
   const opponents = view.players.filter(p => !p.isMe && isTouchable(p))
+  const now = view.eventSlots.now
   const afterCoast = projectPosition(ship, ship.facing, {
     kind: 'coast',
     moored,
@@ -222,13 +229,14 @@ export function seatOptions(view: GameView): SeatOptions {
       const cold = quiet
       // A moored ship neither fires nor is fired at (RULES §Stations): nobody
       // is a target from a berth held since the turn began, and nobody at one
-      // is a target.
+      // is a target. A Gamma-ray burst is the same both ways (RULES §Events).
       const inRange = (from: Position & { facing: Facing }) => {
-        if (!canFireFrom(here, from, view.stations)) return []
+        if (!canFireFrom(here, from, view.stations, now)) return []
         return opponents
           .filter(
             o =>
-              canBeTargeted(o, view.stations) && isInWeaponRange(weapon, from, positionOf(o.ship!))
+              canBeTargeted(o, view.stations, now) &&
+              isInWeaponRange(weapon, from, positionOf(o.ship!))
           )
           .map(o => o.id)
       }
@@ -246,24 +254,24 @@ export function seatOptions(view: GameView): SeatOptions {
     })
 
   const sensor = ship.subsystems.find(s => s.type === 'sensor_array' && !s.isBroken)
-  const scanTargets =
-    sensor && !quiet
-      ? opponents
-          .filter(o => canBeTargeted(o, view.stations) && inScanRange(here, positionOf(o.ship!)))
-          .map(o => o.id)
-      : []
+  // Nothing scans out of a Gamma-ray burst (RULES §Events).
+  const scans = sensor && !quiet && canScanFrom(here, now)
+  const scanTargets = scans
+    ? opponents
+        .filter(o => canBeTargeted(o, view.stations, now) && inScanRange(here, positionOf(o.ship!)))
+        .map(o => o.id)
+    : []
   const rotated = { ...here, facing: oppositeFacing(ship.facing) }
-  const scanTargetsIfRotated =
-    sensor && !quiet
-      ? opponents
-          .filter(
-            o =>
-              canBeTargeted(o, view.stations) &&
-              !scanTargets.includes(o.id) &&
-              inScanRange(rotated, positionOf(o.ship!))
-          )
-          .map(o => o.id)
-      : []
+  const scanTargetsIfRotated = scans
+    ? opponents
+        .filter(
+          o =>
+            canBeTargeted(o, view.stations, now) &&
+            !scanTargets.includes(o.id) &&
+            inScanRange(rotated, positionOf(o.ship!))
+        )
+        .map(o => o.id)
+    : []
 
   const markersInHand = unplacedEscorts(me.missions).length
   const escort =

@@ -515,16 +515,18 @@ export function firingOptions(
   // and so is the bot's own turn back from Home, which is a first round of
   // its own (RULES §Destruction and Respawn).
   if (isQuietTurn(situation.view.turn, situation.me)) return intents
-  // Nor does anything reach a ship that just came back, or one at a berth.
-  if (!canBeTargeted(target.player, situation.view.stations)) return intents
+  // Nor does anything reach a ship that just came back, one at a berth or
+  // one in a Gamma-ray burst.
+  const now = situation.view.eventSlots.now
+  if (!canBeTargeted(target.player, situation.view.stations, now)) return intents
   // And a ship at a berth fires at nobody: a phase that finds the bot still
   // holding the berth it began the turn on has no shots. Arriving is not
   // being moored (RULES §Stations, Moored): a move that ends on a station
-  // fires after it.
+  // fires after it. A phase in a Gamma-ray burst has none either (RULES §Events).
   const stations = situation.view.stations
   const start = situation.status.position
-  const firesPre = canFireFrom(start, ctx.pre, stations)
-  const firesPost = canFireFrom(start, ctx.post, stations)
+  const firesPre = canFireFrom(start, ctx.pre, stations, now)
+  const firesPost = canFireFrom(start, ctx.post, stations, now)
 
   for (const weapon of status.weapons) {
     if (!isWeaponReady(weapon)) continue

@@ -53,6 +53,7 @@ import {
   planActions,
   previewPlan,
   placementIndex,
+  targetsInRange,
   type MoveChoice,
   type PlanExtras,
   type PlanPreview,
@@ -1450,10 +1451,21 @@ describe('the event in force', () => {
   })
 
   it.each<[string, Position, Parameters<typeof withEventNow>[1], boolean]>([
-    ['a burst', { wellId: BH, ring: 3, sector: 1 }, 'gamma_ray_burst', true],
+    [
+      'no heat for a burst, which is no hazard',
+      { wellId: BH, ring: 3, sector: 1 },
+      'gamma_ray_burst',
+      false,
+    ],
+    ['a radiation belt', { wellId: ALPHA, ring: 1, sector: 0 }, 'radiation_belt', true],
     ['tidal disruption', { wellId: BH, ring: 1, sector: 0 }, 'tidal_disruption', true],
     ['no tide above ring 1', { wellId: BH, ring: 2, sector: 0 }, 'tidal_disruption', false],
-    ['no hazard where the turn ends', { wellId: BH, ring: 3, sector: 9 }, 'gamma_ray_burst', false],
+    [
+      'no hazard where the turn ends',
+      { wellId: ALPHA, ring: 2, sector: 0 },
+      'radiation_belt',
+      false,
+    ],
   ])('bills %s as the engine does', (_label, from, kind, hits) => {
     const { preview, result } = judgeTurn(game(from, kind), move({ kind: 'coast', scoop: false }))
     const hit = result.events.find(e => e.type === 'hazard_hit')
@@ -1462,6 +1474,52 @@ describe('the event in force', () => {
       hit?.type === 'hazard_hit' ? { kind: hit.kind, heat: hit.heat, hull: hit.toHull } : null
     )
   })
+
+  // Alpha's burst beams are black hole sectors 5–6 and 17–18 on every ring.
+  it.each<[string, Parameters<typeof withEventNow>[1], number, number, 'fire' | 'scan', boolean]>([
+    ['a shot out of a burst', 'gamma_ray_burst', 6, 9, 'fire', false],
+    ['a shot into a burst', 'gamma_ray_burst', 3, 5, 'fire', false],
+    ['a shot with no burst', 'quiet_sky', 6, 9, 'fire', true],
+    ['a scan out of a burst', 'gamma_ray_burst', 6, 8, 'scan', false],
+    ['a scan into a burst', 'gamma_ray_burst', 3, 5, 'scan', false],
+    ['a scan with no burst', 'quiet_sky', 3, 5, 'scan', true],
+  ])(
+    '%s reaches its target exactly when the engine takes it',
+    (_label, kind, from, to, kindOfStep, reaches) => {
+      const at = { wellId: BH, ring: 5, sector: from }
+      const there = { wellId: BH, ring: 5, sector: to }
+      const loadout = kindOfStep === 'fire' ? LOADOUTS.gunship : LOADOUTS.sensor
+      const state = withEventNow(
+        makeGameState([makePlayer('p1', at, loadout), makePlayer('p2', there)]),
+        kind
+      )
+      const view = viewFor(state, 'p1')
+      const me = view.me!
+      const step: PlanStep =
+        kindOfStep === 'fire'
+          ? {
+              id: id(),
+              kind: 'fire',
+              subsystemId: 'forward-0',
+              targetId: 'p2',
+              criticalTarget: 'engines',
+              compensateRecoil: true,
+              count: 1,
+            }
+          : { id: id(), kind: 'scan', targetId: 'p2', peekSlot: 'forward-0' }
+      const targets = targetsInRange(
+        view,
+        me,
+        step,
+        { position: at, facing: 'prograde' },
+        me.ship.subsystems,
+        [{ id: 'p2', position: there }]
+      )
+      expect(targets.map(t => t.id)).toEqual(reaches ? ['p2'] : [])
+      const { errors } = judgeTurn(state, [step])
+      expect(errors.length === 0).toBe(reaches)
+    }
+  )
 
   it('projects the fuel a Penrose window gives as the engine gives it', () => {
     const state = game({ wellId: BH, ring: 2, sector: 0 }, 'penrose_window', 4)

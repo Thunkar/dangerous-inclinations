@@ -52,7 +52,10 @@ export const TABLE_TEXT = {
     hull: 'Hull',
     heat: 'Heat',
     fuel: 'fuel',
-    fuelTip: 'Fuel is public: everyone can count it.',
+    fuelTip:
+      'A ship’s own fuel and a face-up tank’s are public. A face-down tank’s fuel is private.',
+    /** Fuel when a tank of theirs can be read: their own, then the tank's. */
+    fuelSplit: '{own} + {tank}',
     cargoTip: 'Cargo aboard. The hold has no limit. Destinations are private.',
     /** A fixed subsystem's badge when it is broken. */
     fixedBroken: '{slot} · broken',
@@ -110,6 +113,10 @@ export const TABLE_TEXT = {
     damage: '−{damage} hull',
     fuel: 'Fuel',
     fuelTip: 'Fuel is public.',
+    /** With a fuel tank aboard: your own fuel, then the tank's. */
+    fuelSplit: '{own} + {tank}',
+    fuelTankTip:
+      '{own} of your own, {tank} in the tank. Your own pays first. A face-down tank’s fuel is private.',
     missilesTip: '{slot}: {left} of {max} missiles. Private until you fire.',
   },
 

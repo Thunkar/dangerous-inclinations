@@ -42,13 +42,14 @@ import {
   fill,
   baseFoldFuel,
   compressedFoldFuel,
+  tankCapacity,
 } from '@dangerous-inclinations/engine'
 import { TABLE } from '../../design/tokens'
 import { FONT_DISPLAY } from '../../design/press'
 import { useGame } from '../../context/GameContext'
 // The turn is stated once. The cheatsheet reads the same list, so the two
 // cannot disagree about what order a turn runs in.
-import { ENVIRONMENTAL_TURN, QUIET_TURN, TURN_STEPS } from '../../site/turn'
+import { QUIET_TURN, TURN_STEPS } from '../../site/turn'
 import {
   BASE_CRIT,
   FULL_SHIELD,
@@ -86,6 +87,7 @@ const NUMBERS = {
   interceptHeat: INTERCEPT_HEAT,
   hull: STARTING_HIT_POINTS,
   fuel: MAX_REACTION_MASS,
+  tank: tankCapacity(),
   sectors: SECTORS_PER_RING,
   soft: BURN_COSTS.soft.rings,
   medium: BURN_COSTS.medium.rings,
@@ -185,14 +187,6 @@ function RulesCard({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {TURN_STEPS.map((step, index) => (
             <Fragment key={step.title}>
-              {step.roundEnd && !TURN_STEPS[index - 1]?.roundEnd && (
-                <Typography sx={{ fontSize: '0.875rem', color: TABLE.inkSoft, lineHeight: 1.35 }}>
-                  <Box component="strong" sx={{ color: TABLE.ink }}>
-                    {ENVIRONMENTAL_TURN.title}.
-                  </Box>{' '}
-                  {ENVIRONMENTAL_TURN.blurb}
-                </Typography>
-              )}
               <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
                 <Typography
                   sx={{

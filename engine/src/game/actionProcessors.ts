@@ -8,6 +8,7 @@
  * by an action is settled right after it (destruction.ts): a salvage after the
  * kill finds the wreck. Any failure aborts the whole turn.
  */
+import { settleTanks } from './tank.ts'
 import type {
   GameState,
   PlayerAction,
@@ -122,6 +123,16 @@ export function processActions(
     const step = process(current)
     current = step.state
     events.push(...step.events)
+    // Fuel this action spent or took aboard: the ship's own first, then the tanks.
+    current = {
+      ...current,
+      players: current.players.map(p => {
+        if (p.id !== action.playerId) return p
+        const settled = settleTanks(p.ship, p.id)
+        events.push(...settled.events)
+        return { ...p, ship: settled.ship }
+      }),
+    }
     // A ship this action destroyed is settled here, before the next action
     // (RULES §Destruction and Respawn): its wreck is on the board, its cargo
     // dropped and its Escort markers back in hand for everything after it.

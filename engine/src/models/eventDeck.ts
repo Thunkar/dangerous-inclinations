@@ -26,7 +26,7 @@ export type EventKind =
 export type EventFamily = 'hazard' | 'window' | 'field' | 'calm'
 
 export const EVENT_FAMILY: Record<EventKind, EventFamily> = {
-  gamma_ray_burst: 'hazard',
+  gamma_ray_burst: 'field',
   tidal_disruption: 'hazard',
   radiation_belt: 'hazard',
   magnetic_storm: 'field',
@@ -64,7 +64,7 @@ export interface EventCard {
   place: EventPlace
 }
 
-/** Heat a Gamma-ray burst or a Radiation belt puts on the track of a ship that ends its turn there. */
+/** Heat a Radiation belt puts on the track of a ship that ends its turn there. */
 export const HAZARD_HEAT = 5
 /** Damage Tidal disruption does to a ship that ends its turn there: a hit, no roll. */
 export const TIDAL_DAMAGE = 2
@@ -168,7 +168,11 @@ const quiet = Array.from(
   (): Spec => ({ kind: 'quiet_sky', place: { kind: 'none' } })
 )
 
-/** The deck in print order: hazards, fields, windows, calm. */
+/**
+ * The deck in print order: hazards, fields, windows, calm, but for the
+ * bursts, a field printed first so the serials and the shuffle stay as they
+ * were when it was a hazard.
+ */
 export const EVENT_DECK: readonly EventCard[] = [
   ...bursts,
   tidal,

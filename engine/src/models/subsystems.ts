@@ -56,6 +56,7 @@ export type SubsystemType =
   | 'plasma_cannon'
   | 'disruptor'
   | 'jump_drive'
+  | 'fuel_tank'
 
 export type WeaponType =
   | 'laser'
@@ -186,6 +187,13 @@ export interface PassiveEffect {
   dissipationBonus?: number
   /** A jump costs COMPRESSED_JUMP_MASS fuel instead of the lane's full price. */
   cheapensJump?: boolean
+  /**
+   * Fuel tank: the fuel it holds on top of the ship's own (`game/tank.ts`).
+   * It is full while face-down, pays only what the ship's own fuel cannot,
+   * and turns face-up when it does. Fuel taken aboard fills the ship's own
+   * first, then the tank.
+   */
+  tankFuel?: number
 }
 
 export interface SubsystemConfig {
@@ -220,6 +228,8 @@ export interface Subsystem {
   /** Face-up for everyone at the table. Fixed systems start revealed. */
   isRevealed: boolean
   ammo?: number
+  /** Fuel in a fuel tank. Part of the ship's `reactionMass`, which is the ship's own fuel and every tank's together. */
+  fuel?: number
   slotGroup?: SlotGroup
   slotIndex?: number
 }
@@ -454,6 +464,22 @@ export const SUBSYSTEM_CONFIGS: Record<SubsystemType, SubsystemConfig> = {
     maxEnergy: 3,
     slotType: 'either',
     fold: { foldFuel: 8, foldEngines: 3 },
+  },
+  fuel_tank: {
+    id: 'fuel_tank',
+    name: 'Fuel Tank',
+    /**
+     * Three fuel on top of the ship's own, filled by the scoop once the ship's own is full
+     * and by a respawn. Measured 2 Dec 2026 in place of each preset's
+     * radiator, 400 games a row: mean row +0.6pp, from -5.5 (sentry) to +6.3
+     * (ghost). Five fuel filled only by a respawn read +2.1pp, the watcher
+     * +7.7 (a second fold) and the smuggler +6.8. Three cubes also fill a
+     * side slot's channel on the printed base exactly.
+     */
+    minEnergy: 0,
+    maxEnergy: 0,
+    slotType: 'side',
+    passiveEffect: { tankFuel: 3 },
   },
 }
 

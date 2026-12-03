@@ -22,7 +22,7 @@ export const SIGNATURE: Record<BotPresetId, SubsystemType> = {
   freighter: 'fuel_compressor',
   convoy: 'ballistic_rack',
   smuggler: 'missiles',
-  ghost: 'disruptor',
+  ghost: 'fuel_tank',
 }
 
 /** A role's ink: its primary's family, as the mission card prints it. */

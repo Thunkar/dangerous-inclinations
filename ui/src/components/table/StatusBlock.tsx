@@ -10,12 +10,13 @@
 import { Box, Tooltip, Typography } from '@mui/material'
 import {
   MAX_HEAT,
-  MAX_REACTION_MASS,
   fill,
+  fuelCapacity,
   getDissipationCapacity,
   getMissileStats,
   heatAfterCheck,
   heatDamage,
+  tankFuelAboard,
 } from '@dangerous-inclinations/engine'
 import { FONT_MONO } from '../../theme'
 import { TABLE } from '../../design/tokens'
@@ -28,6 +29,7 @@ import { SoldAt } from './SoldAt'
 import { hullOf, slotShortLabel, slotWithSubsystem } from '../../utils/slots'
 import { placeLabel } from '../../utils/route'
 import { TABLE_TEXT } from '../../text/table'
+import { splitFuel } from '../../utils/fuel'
 
 const T = TABLE_TEXT.status
 
@@ -65,7 +67,7 @@ export function StatusBlock({ accent }: { accent?: string }) {
   if (!me) return null
 
   const dissipation = getDissipationCapacity(me.ship.subsystems)
-  const maxFuel = MAX_REACTION_MASS
+  const maxFuel = fuelCapacity(me.ship)
 
   const heatNow = me.ship.heat.currentHeat
   /**
@@ -85,6 +87,11 @@ export function StatusBlock({ accent }: { accent?: string }) {
 
   const fuelNow = me.ship.reactionMass
   const fuelAfter = plan && !live ? plan.projectedFuel : fuelNow
+  /** With a tank aboard the readout splits the ship's own fuel from the tank's. */
+  const hasTank = me.ship.subsystems.some(s => s.type === 'fuel_tank')
+  const tankFuel = tankFuelAboard(me.ship)
+  const fuelLabel = (total: number) =>
+    hasTank ? fill(T.fuelSplit, splitFuel(total, tankFuel)) : total
 
   const missiles = me.ship.subsystems.filter(s => s.type === 'missiles')
   const perTubeMax = getMissileStats().maxAmmo
@@ -288,7 +295,7 @@ export function StatusBlock({ accent }: { accent?: string }) {
 
       {/* Fuel, then a line of missiles per launcher */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.35, minWidth: 0 }}>
-        <Tooltip title={T.fuelTip}>
+        <Tooltip title={hasTank ? fill(T.fuelTankTip, splitFuel(fuelNow, tankFuel)) : T.fuelTip}>
           <Box sx={{ display: 'flex', minWidth: 0 }}>
             <PipTrack
               value={fuelNow}
@@ -299,13 +306,13 @@ export function StatusBlock({ accent }: { accent?: string }) {
               size={9}
               readout={
                 <>
-                  {fuelNow}
+                  {fuelLabel(fuelNow)}
                   {fuelAfter !== fuelNow && (
                     <Box
                       component="span"
                       sx={{ color: fuelAfter < fuelNow ? TABLE.inkSoft : TABLE.hull }}
                     >
-                      →{fuelAfter}
+                      →{fuelLabel(fuelAfter)}
                     </Box>
                   )}
                   <Box component="span" sx={{ color: TABLE.inkFaint, fontWeight: 400 }}>

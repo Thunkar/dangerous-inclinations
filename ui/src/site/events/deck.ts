@@ -9,7 +9,6 @@ import {
   BLACK_HOLE_ID,
   EVENT_DECK as CARDS,
   EVENT_FAMILY,
-  TRANSFER_LANES,
   type EventCard,
   type EventFamily as EngineFamily,
   type EventKind as EngineKind,
@@ -71,29 +70,18 @@ function placeOf(p: EventPlace): Place {
   }
 }
 
-/** The planet whose lane a burst's beam runs along: the lane arc on the black hole the beam is in. */
-function beamPlanet(from: number): Well {
-  const lane = TRANSFER_LANES.find(
-    l =>
-      l.blackHoleArc.wellId === BLACK_HOLE_ID &&
-      (from - l.blackHoleArc.startSector + 24) % 24 < l.blackHoleArc.length
-  )
-  return wellOf(lane?.planetId ?? BLACK_HOLE_ID)
-}
-
 function slotsOf(card: EventCard, place: Place): Record<string, string | number> {
   switch (card.kind) {
     case 'gamma_ray_burst': {
       if (place.kind !== 'cells') return {}
       const [a, b] = place.arcs
       return {
-        planet: name(beamPlanet(a.from)),
         a: span(a.from, a.count),
         b: span(b.from, b.count),
       }
     }
     case 'magnetic_storm':
-      return place.kind === 'cells' ? { well: name(place.well), wellIn: place.well } : {}
+      return place.kind === 'cells' ? { well: name(place.well) } : {}
     case 'wormhole':
       return place.kind === 'mouths'
         ? {
@@ -111,7 +99,7 @@ function slotsOf(card: EventCard, place: Place): Record<string, string | number>
   }
 }
 
-/** The deck in print order: hazards, fields, windows, calm. */
+/** The deck in print order: hazards, fields, windows, calm, but for the bursts, a field printed first. */
 export const EVENT_DECK: EventCardSpec[] = CARDS.map(card => {
   const place = placeOf(card.place)
   return { kind: card.kind, place, slots: slotsOf(card, place) }

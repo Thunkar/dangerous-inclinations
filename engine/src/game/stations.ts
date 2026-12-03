@@ -6,6 +6,7 @@
  * keeping its place on it, instead of drifting on its own (RULES §Stations,
  * Moored).
  */
+import { settleTanks } from './tank.ts'
 import type { GameState, GravityWell, Position, Station } from '../models/game.ts'
 import type { EventDraft } from '../models/events.ts'
 import {
@@ -135,7 +136,7 @@ export function advanceStations(state: GameState): { state: GameState; events: E
     const scoop = findSubsystem(ship, 'scoop')
     if (scoop && isPowered(scoop) && !scoop.isBroken && !before.dockedThisRound) {
       const amount = scoopYield(ship, ship.reactionMass)
-      ship = { ...ship, reactionMass: ship.reactionMass + amount }
+      ship = settleTanks({ ...ship, reactionMass: ship.reactionMass + amount }, player.id).ship
       scooped.push({ type: 'fuel_scooped', playerId: player.id, amount })
     }
     return { ...player, ship }

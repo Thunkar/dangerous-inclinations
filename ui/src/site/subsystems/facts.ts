@@ -7,6 +7,7 @@ import {
   BLACKHOLE_RINGS,
   BURN_COSTS,
   COMPRESSED_JUMP_MASS,
+  MAX_REACTION_MASS,
   DEFAULT_DISSIPATION_CAPACITY,
   INTERCEPT_HEAT,
   PLANET_RINGS,
@@ -19,6 +20,7 @@ import {
   compressedFoldFuel,
   getMissileStats,
   interceptsPerRack,
+  tankCapacity,
   type SubsystemType,
 } from '@dangerous-inclinations/engine'
 import { PRESS } from '../../design/press'
@@ -70,6 +72,9 @@ export const NUM = {
   /** A fold's fuel, split as the table pays it: the engines take a jump's, the drive the rest. */
   foldDriveFuel: baseFoldFuel() - WELL_TRANSFER_COSTS.mass,
   compressedFoldFuel: compressedFoldFuel(),
+  /** What a fuel tank holds, and the ship's own fuel it sits on top of. */
+  tank: tankCapacity(),
+  ownFuel: MAX_REACTION_MASS,
   burnMin: burns[0].rings,
   burnMax: burns[burns.length - 1].rings,
   holeSpeeds: BLACKHOLE_RINGS.map(r => r.velocity).join(', '),
@@ -93,6 +98,7 @@ export const UTILITY = [
   'radiator',
   'fuel_compressor',
   'jump_drive',
+  'fuel_tank',
   'engines',
   'rotation',
   'scoop',

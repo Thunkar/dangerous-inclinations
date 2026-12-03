@@ -18,6 +18,7 @@ import {
   DEPLOYMENT_GAP,
   HOME_RINGS,
   MAX_PLAYERS,
+  MAX_REACTION_MASS,
   MIN_PLAYERS,
   MISSIONS_PER_PLAYER,
   MISSION_OFFERS_PER_PLAYER,
@@ -213,12 +214,25 @@ function inspectHumanMessage(message: GameSocketMessage, index: number): void {
         `${where}: opponent ${player.id}'s hold item is a kind and an opaque token (${JSON.stringify(item)})`
       )
     }
+    // A face-down fuel tank's fuel is behind the screen. The table counts
+    // the ship's own fuel (0 to 10) and the tanks it can read.
+    if (player.ship) {
+      const readable = player.slots.reduce((n, s) => n + (s.fuel ?? 0), 0)
+      check(
+        player.ship.fuel - readable >= 0 && player.ship.fuel - readable <= MAX_REACTION_MASS,
+        `${where}: opponent ${player.id}'s fuel is its own and the tanks the table can read`
+      )
+    }
     for (const slot of player.slots) {
       if (slot.type === null) {
         hiddenOpponentSlots++
         check(
           slot.knownVia === null,
           `${where}: opponent ${player.id} slot ${slot.id} is face-down but has knownVia`
+        )
+        check(
+          slot.ammo === null && slot.fuel === null,
+          `${where}: opponent ${player.id} slot ${slot.id} is face-down but shows what it holds`
         )
       } else {
         visibleOpponentSlots++

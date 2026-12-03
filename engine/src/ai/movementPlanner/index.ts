@@ -54,9 +54,9 @@ export { positionKey, DEFAULT_PLANNER_OPTIONS } from './types.ts'
 // Convenience functions for bot integration
 // ============================================================================
 
+import { fuelCapacity } from '../../game/tank.ts'
 import type { ShipState, BurnIntensity, Facing, Station } from '../../models/game.ts'
 import { hasWorkingCompressor } from '../../game/ship.ts'
-import { MAX_REACTION_MASS } from '../../models/game.ts'
 import { STATION_DRIFT } from '../../models/gravityWells.ts'
 import { inDockingReach, isMooredAt } from '../../game/stations.ts'
 import { planMovement } from './planner.ts'
@@ -100,7 +100,7 @@ function shipPlannerOptions(
     availableMass: ship.reactionMass - reserveMass,
     allowWellTransfers: true,
     hasFuelScoop: scoop !== undefined && !scoop.isBroken,
-    maxFuelCapacity: MAX_REACTION_MASS - reserveMass,
+    maxFuelCapacity: fuelCapacity(ship) - reserveMass,
     hasFuelCompressor: hasWorkingCompressor(ship),
   }
 }

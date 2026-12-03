@@ -4,7 +4,7 @@
  * `card/sheet.ts`'s `cardPages`).
  *
  * Each face is two columns by four rows of equal cells, the title and seven
- * tiles a face, set in a field of the band's ink: the band runs on between
+ * tiles on the front and eight tiles on the back, set in a field of the band's ink: the band runs on between
  * the cells as the gutters, so frame and grid are one lattice of ink. The
  * field's edge is the same on both faces (`SX_BAND_MM`: on a front it
  * widens the band), so the cells are the same on both. A tile is laid

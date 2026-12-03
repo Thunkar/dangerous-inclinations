@@ -34,6 +34,7 @@ import {
   getDissipationCapacity,
   heatAfterCheck,
   heatDamage,
+  tankCapacity,
 } from '@dangerous-inclinations/engine'
 import { TOOLS } from '../../text/tools'
 import { TileIcon } from '../../art/glyphs'
@@ -117,6 +118,7 @@ function purpose(type: SubsystemType, energy: number): string {
 function passiveNote(type: SubsystemType): string {
   if (type === 'radiator') return fill(T.radiator, { dissipation: RADIATOR_DISSIPATION })
   if (type === 'fuel_compressor') return fill(T.compressor, { fuel: COMPRESSED_JUMP_MASS })
+  if (type === 'fuel_tank') return fill(T.tank, { fuel: tankCapacity() })
   return ''
 }
 

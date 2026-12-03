@@ -413,11 +413,12 @@ function mayFireAt(
   at: Position
 ): boolean {
   const { me, status, view } = situation
+  const now = view.eventSlots.now
   return (
     !isQuietTurn(view.turn, me) &&
-    canFireFrom(status.position, at, view.stations) &&
+    canFireFrom(status.position, at, view.stations, now) &&
     o.position.wellId === at.wellId &&
-    canBeTargeted(o.player, view.stations) &&
+    canBeTargeted(o.player, view.stations, now) &&
     !holdFire.has(o.player.id)
   )
 }
@@ -1301,9 +1302,9 @@ export function generateCandidates(
           o.sameWell &&
           !holdFire.has(o.player.id) &&
           // Nothing can be done to a ship still recovering from a respawn,
-          // or to one at a berth, so leaving the route to reach it buys
-          // nothing.
-          canBeTargeted(o.player, situation.view.stations) &&
+          // to one at a berth or to one in a Gamma-ray burst, so leaving the
+          // route to reach it buys nothing.
+          canBeTargeted(o.player, situation.view.stations, situation.view.eventSlots.now) &&
           o.ringDistance <= 3 &&
           (isKillTarget(situation.me, o) ||
             hullPotential(readyWeapons, o.shieldAbsorption) >= o.hull)

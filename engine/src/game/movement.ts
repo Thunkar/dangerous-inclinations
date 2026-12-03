@@ -3,8 +3,9 @@
  * then changes ring immediately (prograde = outward, retrograde = inward),
  * optionally phasing the arrival sector for extra mass.
  */
+import { fuelCapacity } from './tank.ts'
 import type { BurnIntensity, Facing, GravityWellId, Position, ShipState } from '../models/game.ts'
-import { MAX_REACTION_MASS, oppositeFacing } from '../models/game.ts'
+import { oppositeFacing } from '../models/game.ts'
 import {
   BURN_COSTS,
   BURN_INTENSITIES,
@@ -38,10 +39,16 @@ export function applyOrbitalMovement(ship: ShipState, moored = false): ShipState
  */
 /**
  * Fuel a coast with the scoop takes aboard on this ring: the ring's speed, up
- * to what fits in a tank holding `fuel` (RULES §Coast).
+ * to what fits in a ship holding `fuel`: its own, then its tanks (RULES §Coast).
  */
-export function scoopYield(position: Position, fuel: number): number {
-  return Math.min(ringVelocity(position.wellId, position.ring), MAX_REACTION_MASS - fuel)
+export function scoopYield(
+  position: Position & Partial<Pick<ShipState, 'subsystems'>>,
+  fuel: number
+): number {
+  return Math.max(
+    0,
+    Math.min(ringVelocity(position.wellId, position.ring), fuelCapacity(position) - fuel)
+  )
 }
 
 export function ringAfter(

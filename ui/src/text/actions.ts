@@ -113,7 +113,7 @@ export const ACTIONS = {
     foldOverheat: '{damage} hull damage at your check.',
     /** The Wormhole's crossing, offered while one is open (RULES §Events). */
     cross: 'Cross',
-    crossTip: 'Wormhole: cross from this mouth to the same sector of the other, facing prograde.',
+    crossTip: 'Wormhole: cross from this end to the same sector at the other, facing prograde.',
     crossTo: 'comes out {place} · {facing}',
     crossCost: 'Engines {engines} · {fuel} fuel · no drift · +{engines} heat',
     /** A burn outward in a Penrose window: its fuel comes aboard instead of going out. */
@@ -193,6 +193,8 @@ export const ACTIONS = {
     broken: 'Broken: it does nothing until repaired.',
     noMissiles: 'No missiles left: the magazine refills at a station.',
     mooredNoFire: 'Moored: a ship at a berth fires at nobody. Burn off the berth first.',
+    burstNoFire: 'In the Gamma-ray burst: nobody fires out of it. Move out of it first.',
+    burstNoScan: 'In the Gamma-ray burst: nobody scans out of it. Move out of it first.',
     empty: 'Nothing aboard fires, powers or scans.',
     quietBack:
       'You can only coast, burn or rotate on your first turn back after being destroyed. Nobody can touch you until it ends.',

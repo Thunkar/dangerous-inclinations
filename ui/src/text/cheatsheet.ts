@@ -82,10 +82,10 @@ export const CHEATSHEET = {
     kicker: 'In game',
     title: 'Your turn',
     lede: 'Seven steps, then the environmental turn once a round. You choose the order of your actions. The rest is fixed.',
-    /** Over the first step, the third, and the environmental turn's steps. */
+    /** Over the first step, the third, and the environmental turn. */
     respawnNote: 'If destroyed',
     actionsNote: 'Any order',
-    roundEndNote: 'Environmental turn',
+    roundEndNote: 'Once a round',
     quiet: {
       numeral: 'R1',
       title: 'Round one is quiet',
@@ -98,9 +98,8 @@ export const CHEATSHEET = {
       slots: { coming: 'Coming · next round', now: 'Now · this round' },
       points: [
         '<b>Now</b> is in force for the whole round. <b>Coming</b> is in force next round, so everyone sees it a round ahead.',
-        'In the environmental turn, after the stations and wrecks move, discard Now, move Coming to Now and draw a new Coming. The first Now is in force in round {firstNow}.',
         "The card's map shows where it lands. A <b>hazard</b> hits a ship whose own turn ends on its red cells, at its heat check. A moored ship and a ship on its first turn back are safe.",
-        'A <b>field</b> changes a rule in its well. A <b>window</b> opens a way: a Wormhole opens two mouths that stay open until a Collapse, and from a mouth, facing prograde, your move may cross to the other.',
+        'A <b>field</b> changes a rule where it lands. A <b>window</b> opens a way: a Wormhole stays open until a Collapse, and facing prograde at one end, your move may cross to the other.',
       ],
     },
   },
@@ -174,6 +173,10 @@ export const CHEATSHEET = {
         planets: 'never planet to planet',
       },
     },
+    tank: {
+      title: 'Fuel tank',
+      text: 'Your ship holds {own} fuel of its own. A <b>fuel tank</b> holds {tank} more, as cubes. Spend your own fuel first. The tank pays only what your own cannot. Fuel you take aboard fills your own first.',
+    },
     planner: 'Plot a route on the board →',
   },
 
@@ -191,6 +194,7 @@ export const CHEATSHEET = {
         'Damage your shields absorb is heat too, a point for a point. A rack that rolls at missiles adds {interceptHeat} heat, however many it rolls at.',
       over: 'At your check, each point above {maxHeat} is 1 hull damage, and the track drops to {maxHeat}. Then dissipate {dissipation} ({radiator} more per radiator) and carry the rest.',
       cold: 'Start your turn at 0 heat and power nothing: at your check, you repair one broken subsystem.',
+      fuel: 'Fuel cubes in a fuel tank are fuel, not energy. They are no heat.',
     },
     energyTitle: 'Energy each action puts on its subsystem',
     /** The thirteen cells, in order. */
@@ -302,6 +306,7 @@ export const CHEATSHEET = {
       radiator: 'A radiator, when your heat is over {heat} at a check, before you dissipate.',
       compressor: 'A compressor, when it makes a jump or a fold cheaper.',
       jumpDrive: 'A jump drive, when it folds.',
+      tank: 'A fuel tank, when it pays what your own fuel cannot.',
       broken: 'Any subsystem, when a critical breaks it.',
     },
     revealsFoot: 'Powering a subsystem doesn’t turn it face up.',

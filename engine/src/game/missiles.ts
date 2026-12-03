@@ -21,9 +21,9 @@
  * as a shield's absorbed points are: the salvo's energy goes somewhere. A
  * missile that has moved
  * `maxMoves` times without hitting is removed. A missile that catches a ship
- * still recovering from a respawn, or one moored at a station (RULES
- * §Stations), does neither: it slides past untouchable prey and stays in
- * flight, and no rack rolls at it. Missiles never cross gravity wells.
+ * still recovering from a respawn, one moored at a station (RULES
+ * §Stations) or one in a Gamma-ray burst (RULES §Events) does neither: it
+ * slides past untouchable prey and stays in flight, and no rack rolls at it. Missiles never cross gravity wells.
  */
 import type { GameState, Missile, Player, Position } from '../models/game.ts'
 import type { SubsystemId } from '../models/subsystems.ts'
@@ -290,11 +290,11 @@ function flyMissile(state: GameState, missile: Missile): Flight {
   const targetPos = positionOf(target.ship)
 
   // A ship that just came back cannot be touched until its returning turn
-  // is over (RULES §Destruction and Respawn), and a moored one cannot be
-  // fired at (RULES §Stations), so a missile that catches either neither
-  // attacks nor is shot down: it stays in the air with one more move behind
-  // it and burns out on schedule.
-  const untouchable = !canBeTargeted(target, state.stations)
+  // is over (RULES §Destruction and Respawn), and a moored one, or one in a
+  // Gamma-ray burst, cannot be fired at (RULES §Stations, §Events), so a
+  // missile that catches any of them neither attacks nor is shot down: it
+  // stays in the air with one more move behind it and burns out on schedule.
+  const untouchable = !canBeTargeted(target, state.stations, nowCard(state))
   // Prey nobody may touch is not worth stopping for: the missile rides first,
   // as it always did, and flies past.
   const move = untouchable

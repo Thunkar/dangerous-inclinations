@@ -108,6 +108,20 @@ to planet, never onto a station), with no drift, and actions go before and after
 it as around any move, for 8 fuel (6 with a working compressor, which cuts the engines' share as it cuts a jump), 3 energy on the drive and 3 on the engines. A fold never breaks it (a critical can, as it can anything); the
 price is the fuel and the 6 heat.
 
+A **fuel tank** (side, no energy) holds 3 fuel on top of the ship's own
+(`game/tank.ts`). `reactionMass` is the ship's own fuel and every tank's
+together, so every "can it pay" reads one number. Each tank keeps its share
+on its tile (`Subsystem.fuel`), and `ownFuel` is the rest. The ship's own
+fuel pays first. A tank pays only what that cannot, and turns face-up when
+it does (`settleTanks`, after every action, a dock and a station's ride).
+Until then it is full and its fuel is behind the screen
+(`PublicShipView.fuel` leaves out tanks the viewer cannot read). Fuel taken
+aboard fills the ship's own first, then the tanks. A broken tank spills,
+and a respawn fills it. At the table the ship's own fuel is the fuel die,
+and a face-up tank's is fuel cubes in its slot's channel, which holds
+three. The ghost carries a tank, and the route planner takes a tank count.
+Never call the ship's own fuel "the die": the die is the piece that shows it.
+
 Missiles fire in **salvos**: one action launches any number of a subsystem's missiles
 at one ship, and that is **one use of the subsystem**: the 4-round magazine, refilled
 at a station, is what limits missiles, not heat. A powered ballistic rack rolls
@@ -134,7 +148,7 @@ drawn (RULES §Events; the first Coming at the end of round 1). The deck is a
 game option (`events`, on by default), shuffled from its own random stream
 (`eventRngState`), so with it off every other die rolls the same; the card in
 Now is in force (`game/eventDeck.ts`, the cards in `models/eventDeck.ts`),
-except that a Wormhole's mouths stay open after it leaves Now until a Collapse
+except that a Wormhole stays open after it leaves Now until a Collapse
 (`GameState.openWormholes`; the `cross` in `game/wormhole.ts`); hazards hit at
 the owner's heat check. You can only coast, burn or rotate on
 your first turn (a quiet turn, `isQuietTurn`; the scoop rides on a coast, and no lane leaves
@@ -428,8 +442,8 @@ icons.
 **The rules page** (`site/Cheatsheet.tsx`, `site/guide/`) teaches the game in
 the order a first table meets it, eight numbered sections: the goal (the six
 mission cards drawn by the game's own `MissionCard`), setup with the loadout's
-slots, the turn (seven steps, then the environmental turn's stations, wrecks
-and event deck once a round, with a sample Coming and Now), moving (the
+slots, the turn (seven steps, then the environmental turn as one step once a
+round, with a sample Coming and Now), moving (the
 three moves drawn, and phasing across two rings), heat (with a check worked by
 `heatAfterCheck`), fighting (the roll strip asks `rollToResult` about every
 face, and a missile's two turns drawn fired before and after the drift), what
@@ -529,9 +543,9 @@ the gutters, so frame and grid are one lattice of ink, 4.8mm round the grid
 on both faces (`SX_BAND_MM`: the back's band and enough more to keep the
 tiles' corner marks 1mm off it) and 1.2mm between cells; the title cell is
 the lattice's ink with its key a pane of paper a gutter in. Each face is two columns
-by four rows of equal cells, the title and the key to the marks in the first
-cell of both; the front holds the six weapons and the sensor, the back the
-seven systems, each tile in its family's ink (guns red, the sensor violet,
+by four rows of equal cells; the front's first cell holds the title and the
+key to the marks (it covers the back's too), then the six weapons and the
+sensor, and the back the eight systems, each tile in its family's ink (guns red, the sensor violet,
 moving teal, the wall and the radiator ochre, since ink would vanish into the black frame). The tile is compact: its name
 band is its top edge, with its numbers as marks on a slab of paper in the
 band's corner, and a line under it carries its slot and what turns it face
@@ -677,8 +691,8 @@ magnet slot), boxed in under a door (the box's front and roof) whose hinge
 runs under the module: knuckles joined by 45-degree cones in conical
 sockets, printed in place with the door open flat on the bed, so the door
 folds out over the edge and lies on the table; energy cubes (8.1mm, printed
-with their edges chamfered, `pieces/cube.ts`: 24 energy and 12 heat a
-player, in the table's energy cream and heat red) stand
+with their edges chamfered, `pieces/cube.ts`: 24 energy, 12 heat and 3
+fuel a player, in the table's energy cream, heat red and fuel ochre) stand
 in continuous channels ticked at each cube, one per slot beside its bay,
 the fixed subsystems' and the heat track's astern and in the bow's corners;
 hull and fuel have no track on the base (each is a d10 on a stand beside it);
@@ -1396,8 +1410,9 @@ not an argument:
   picket for Salvage (missiles×2, shields); sentry for Escort (laser, rack,
   shields). Hauler, all compressors: freighter (shields, laser, jump drive since 28 Nov 2026), the
   default; convoy for Piracy and Escort (racks×2, shields); smuggler for
-  Salvage (missiles×2, shields); ghost for Tanker (disruptor, laser, plasma).
-  Every preset carries one radiator. The first four-preset set (2 Oct)
+  Salvage (missiles×2, shields); ghost for Tanker (disruptor, laser, plasma,
+  and since 2 Dec 2026 a fuel tank for its radiator).
+  Every other preset carries one radiator. The first four-preset set (2 Oct)
   measured 1.6 / 2.9 kills at three / four seats against the nine presets'
   1.8 / 4.1; the designer asked for distinct identities, no two presets in a
   role sharing their kit, and no wasted radiators. Measured 1000 games a row
@@ -1588,6 +1603,40 @@ not an argument:
   not blocked: 0.22 / 0.47 / 0.77 / 0.88 before, 0.20 / 0.49 / 0.93 / 1.38
   now, with blocked hits 0.07 / 0.11 / 0.16 / 0.15 → 0.09 / 0.21 / 0.23 /
   0.28.
+
+- **The fuel tank.** Adopted 2 Dec 2026 from a player's request, for
+  flavour (RULES §Movement, Fuel tank): a side tile, no energy, 3 fuel on
+  top of the ship's own; the ship's own pays first and the tank only what
+  it cannot, which turns it face-up, so until then its fuel is behind the
+  screen; the scoop and a Penrose window fill the ship's own and then the
+  tank; a broken tank spills; a respawn fills it. At the table its fuel is fuel cubes in its
+  slot's channel, three of which fill a side channel. Measured in place of
+  each preset's radiator, its role's card dealt, 400 games a row: the
+  first shape, 5 fuel the scoop refills, read +3pp a row (watcher +11 from
+  a second fold, lancer +8, smuggler +7); 5 refilled only by a respawn
+  +2.1pp (watcher +7.7, smuggler +6.8); 3 the scoop refills +0.6pp, from
+  -5.5 (sentry) to +6.3 (ghost), and is the one adopted. The radiator is
+  worth less than it looks: an empty slot did as well on the freighter, and
+  only the gunship lost much by it (-9). The ghost, the Tanker's hauler,
+  carries the tank for its radiator: balance at the standard sizes against
+  main on the same seeds, mean row -0.08pp, median 0, the ghost 37 -> 45%
+  against a Deliver bar of 44, nothing else past 2; natural play unchanged
+  (20 / 21 / 20 / 21 rounds, 2.1 / 4.0 / 5.9 / 8.5 kills at 3–6 seats); no
+  new failing flag (`offbook:hauler_shields3` reads `dead`, informational).
+  The bots never weigh the hidden fuel, so the numbers give the bluff no
+  credit.
+- **A Gamma-ray burst blinds instead of burning.** Adopted 3 Dec 2026,
+  the designer's call: the burst was the Radiation belt's 5 heat in
+  another shape. It is a field now: nobody fires or scans into or out of
+  its beams, missiles included (`inBurst`, read in `canBeTargeted`,
+  `canFireFrom` and `canScanFrom`). Measured against the heat burst on the
+  same seeds, 120 games a seat count: kills 2.1 / 4.0 / 5.9 / 8.5 → 2.1 /
+  3.9 / 5.7 / 8.0 at 3–6 seats, rounds unchanged, the burst's swing 23 →
+  17% of pairs (19% when drawn) against a floor of 46–49%. The bots never
+  shelter in the beams (`threatInRange` and `exposure.ts` ignore the
+  burst), so the numbers give the cover no credit. Its "used" in the
+  events table is now a turn ended in the beams, not a hazard hit. The
+  three burst cards keep their place at the head of the deck.
 
 Known open problems:
 

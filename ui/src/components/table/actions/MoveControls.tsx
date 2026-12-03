@@ -301,6 +301,7 @@ export function MoveControls() {
             ...plan.moveFrom.position,
             facing: plan.moveFrom.facing,
             reactionMass: plan.me.ship.reactionMass,
+            subsystems: plan.me.ship.subsystems,
           },
           move.intensity,
           move.adjustment

@@ -31,6 +31,7 @@ export type RevealReason =
   | 'dissipating'
   | 'compressed_jump'
   | 'folded'
+  | 'tank_drawn'
   | 'broken'
 
 export type GameEvent =

@@ -1,9 +1,9 @@
 /**
  * The event cards' marks on the board are the cards' printed places: a
- * hazard marks every cell its map shows and nothing else, a wormhole frames
- * both of its mouths, a card that takes a whole well lies on that well's hub,
- * a Derelict shows where it comes down only while it is Coming, and an open
- * wormhole stays framed after its card leaves Now.
+ * hazard or a Gamma-ray burst marks every cell its map shows and nothing
+ * else, a wormhole frames both of its mouths, a card that takes a whole well
+ * lies on that well's hub, a Derelict shows where it comes down only while
+ * it is Coming, and an open wormhole stays framed after its card leaves Now.
  */
 import { describe, expect, it } from 'vitest'
 import { EVENT_DECK, EVENT_FAMILY, MOUTH_RING, MOUTH_SECTORS } from '@dangerous-inclinations/engine'
@@ -20,7 +20,8 @@ describe('the event marks', () => {
     (_id, kind, card) => {
       const [now] = eventMarks({ now: card, coming: null }, [])
       expect(now.slot).toBe('now')
-      expect(now.hazard).toHaveLength(EVENT_FAMILY[kind] === 'hazard' ? cellsOnMap(card) : 0)
+      const red = EVENT_FAMILY[kind] === 'hazard' || kind === 'gamma_ray_burst'
+      expect(now.cells).toHaveLength(red ? cellsOnMap(card) : 0)
       expect(now.mouths).toHaveLength(kind === 'wormhole' ? 2 * MOUTH_SECTORS : 0)
       expect(now.mouths.every(p => p.ring === MOUTH_RING)).toBe(true)
       const whole = ['magnetic_storm', 'penrose_window', 'tidal_disruption']
@@ -64,6 +65,6 @@ describe('the event marks', () => {
   it('a Collapse marks nothing on the board', () => {
     const collapse = EVENT_DECK.find(c => c.kind === 'wormhole_collapse')!
     const [now] = eventMarks({ now: collapse, coming: null }, [])
-    expect(now).toMatchObject({ hazard: [], mouths: [], label: null, derelict: null })
+    expect(now).toMatchObject({ cells: [], mouths: [], label: null, derelict: null })
   })
 })

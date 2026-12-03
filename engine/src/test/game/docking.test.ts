@@ -337,7 +337,7 @@ describe('docking: moored ships ride their station', () => {
     )
     const docked = mustExecute(state, coast(1))
     expect(getShip(docked, 'p1')).toMatchObject({ ring: STATION_RING, sector: 1 })
-    expect(canBeTargeted(getPlayer(docked, 'p1'), docked.stations)).toBe(false)
+    expect(canBeTargeted(getPlayer(docked, 'p1'), docked.stations, null)).toBe(false)
     const offStation = withShip(docked, 'p1', { ring: STATION_RING + 1, sector: 1 })
     expectRefusedUnless(
       executeTurnAs(docked, fire(1, 'side-0', 'p1')),

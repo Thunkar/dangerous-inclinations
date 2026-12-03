@@ -71,7 +71,7 @@ describe('moored ships are safe', () => {
       viewFor(state, 'p1').players[1],
       viewFor(state, null).players[1],
     ]
-    expect(seats.map(seat => canBeTargeted(seat, state.stations))).toEqual([
+    expect(seats.map(seat => canBeTargeted(seat, state.stations, null))).toEqual([
       firable,
       firable,
       firable,
@@ -286,7 +286,7 @@ describe('moored from docking until leaving the sector (RULES §Stations, Moored
     // Holding the berth and riding the station are docking.test.ts's.
     const docked = mustExecute(arriving(), burn(1, 'soft'), fire(2, 'side-0', 'p2'))
     // p2's turn: p1 is in the rack's box, and moored.
-    expect(canBeTargeted(getPlayer(docked, 'p1'), docked.stations)).toBe(false)
+    expect(canBeTargeted(getPlayer(docked, 'p1'), docked.stations, null)).toBe(false)
     expectRefused(executeTurnAs(docked, fire(1, 'side-0', 'p1')), docked)
   })
 
@@ -307,7 +307,7 @@ describe('moored from docking until leaving the sector (RULES §Stations, Moored
     ])
     const docked = mustExecute(state, burn(1, 'soft'))
     expect(getShip(docked, 'p1')).toMatchObject(berthOf(state, ALPHA))
-    expect(canBeTargeted(getPlayer(docked, 'p1'), docked.stations)).toBe(false)
+    expect(canBeTargeted(getPlayer(docked, 'p1'), docked.stations, null)).toBe(false)
     const offBerth = withShip(docked, 'p1', { sector: 2 })
     expectRefusedUnless(
       executeTurnAs(docked, scan(1, 'p1')),

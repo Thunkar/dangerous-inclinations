@@ -113,12 +113,15 @@ export function presetRole(id: BotPresetId): BotRole {
  * The corsair, the picket and the smuggler are for a Salvage, where the work
  * is finishing cripples at the wrecks from range.
  *
- * **Why every loadout carries a radiator.** Using a subsystem costs its energy in heat,
+ * **Why every loadout but the ghost carries a radiator.** Using a subsystem costs its energy in heat,
  * and heat the ship cannot dissipate is carried, so a hull that makes more than
  * it dissipates walks up to the redline and pays there. The railgun plus one
  * broadside is six against a dissipation of five; the radiator's +2 makes that
  * pair free. The gunship's full three-gun volley is eight, one over even
- * then: firing everything is a decision, not a default.
+ * then: firing everything is a decision, not a default. The ghost, the
+ * Tanker's hauler, carries a fuel tank instead (2 Dec 2026): with a Deliver
+ * hand it read 31 -> 37% over 400 games, and the table's heat at the check
+ * stayed at 4.0: it fires one gun a turn and the base dissipation covers it.
  *
  * **Why no second radiator.** A heat-use probe (400 games a hull) found the
  * hulls without shields rarely pass the base dissipation: the corsair with
@@ -183,7 +186,7 @@ export const BOT_PRESET_LOADOUTS: Record<BotPresetId, ShipLoadout> = {
   },
   ghost: {
     forwardSlots: ['fuel_compressor'],
-    sideSlots: ['disruptor', 'laser', 'plasma_cannon', 'radiator'],
+    sideSlots: ['disruptor', 'laser', 'plasma_cannon', 'fuel_tank'],
   },
 }
 

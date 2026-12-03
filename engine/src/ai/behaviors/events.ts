@@ -8,8 +8,8 @@
  *   Penrose window on the turn its card is in force, and a goal's route that ends a turn
  *   on a hazard short of its arrival is planned again round it when that
  *   costs at most {@link HAZARD_DETOUR_TURNS} more (`hazardCover`).
- * - **A landing** is priced (`landingCost`): a burst's or a belt's heat goes
- *   on the turn's check, Tidal disruption's hit through the walls the turn
+ * - **A landing** is priced (`landingCost`): a belt's heat goes on the
+ *   turn's check, Tidal disruption's hit through the walls the turn
  *   powers is hull, and a Magnetic storm's well costs the hull its shields
  *   would have kept (`exposureAt` with and without them).
  * - **A Penrose burn** is taken when it is on the way (`penroseMove`): the
@@ -104,16 +104,12 @@ export function avoidingHazards(table: PlannerAvoid, cover: PlannerAvoid): Plann
 }
 
 function isHazard(card: EventCard | null): boolean {
-  return (
-    card?.kind === 'gamma_ray_burst' ||
-    card?.kind === 'radiation_belt' ||
-    card?.kind === 'tidal_disruption'
-  )
+  return card?.kind === 'radiation_belt' || card?.kind === 'tidal_disruption'
 }
 
 /** What the card in force costs a turn that ends at `at`. */
 export interface LandingCost {
-  /** Heat the hazard puts on the track before the check: a burst's or a belt's, or the points a wall soaks. */
+  /** Heat the hazard puts on the track before the check: a belt's, or the points a wall soaks. */
   heat: number
   /** Hull the hazard takes, and the hull a storm's well costs by the bot's next turn. */
   hull: number
@@ -213,10 +209,9 @@ function onTheWay(
 /**
  * One more move when every move the bot would make ends on the hazard in
  * force: the cheapest burn (in fuel, phasing included) whose landing is off
- * its cells. A burst's beams run across every ring, so off them is a phase.
- * It keeps the goal when the goal's route from where it lands is at most
- * {@link HAZARD_DETOUR_TURNS} longer (a patrol is kept by any move). Null
- * when no burn is off the cells, or the bot cannot burn.
+ * its cells. It keeps the goal when the goal's route from where it lands
+ * is at most {@link HAZARD_DETOUR_TURNS} longer (a patrol is kept by any
+ * move). Null when no burn is off the cells, or the bot cannot burn.
  */
 export function dodgeMove(
   situation: TacticalSituation,

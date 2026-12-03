@@ -52,6 +52,7 @@ import {
   isTouchable,
   canEngage,
   canFireFrom,
+  canScanFrom,
   drawFor,
   escortCandidates,
   foldDestinations,
@@ -472,10 +473,10 @@ function targetsFor(view: GameView): Target[] {
     }))
 }
 
-/** Whether a rival may be fired at or scanned at all: the engine's `canBeTargeted`, a berth included. */
+/** Whether a rival may be fired at or scanned at all: the engine's `canBeTargeted`, a berth and a burst included. */
 function targetable(view: GameView, targetId: string): boolean {
   const player = view.players.find(p => p.id === targetId)
-  return !!player && canBeTargeted(player, view.stations)
+  return !!player && canBeTargeted(player, view.stations, view.eventSlots.now)
 }
 
 /**
@@ -484,7 +485,8 @@ function targetable(view: GameView, targetId: string): boolean {
  * moored ship neither fires nor is fired at, missiles included, RULES
  * §Stations); a scan needs the railgun's box at the scan range (the same
  * ring, ahead as the step faces, or the same sector) and a target that is
- * not moored either, though a moored ship may scan.
+ * not moored either, though a moored ship may scan. Nothing fires or scans
+ * into or out of a Gamma-ray burst (RULES §Events).
  */
 export function targetsInRange(
   view: GameView,
@@ -496,13 +498,14 @@ export function targetsInRange(
 ): Target[] {
   if (step.kind === 'fire') {
     const weapon = loadout.find(s => s.id === step.subsystemId)
-    if (!weapon || !canFireFrom(me.ship, at.position, view.stations)) return []
+    if (!weapon || !canFireFrom(me.ship, at.position, view.stations, view.eventSlots.now)) return []
     const attacker = { ...at.position, facing: at.facing }
     return targets.filter(
       t => targetable(view, t.id) && isInWeaponRange(weapon, attacker, t.position)
     )
   }
   if (step.kind === 'scan') {
+    if (!canScanFrom(at.position, view.eventSlots.now)) return []
     const scanner = { ...at.position, facing: at.facing }
     return targets.filter(t => targetable(view, t.id) && inScanRange(scanner, t.position))
   }
@@ -688,7 +691,7 @@ export function crossTarget(view: GameView, from: Position): Position | null {
 /** What the card in force does to the ship where its turn ends, at its heat check. */
 export interface HazardPreview {
   kind: EventKind
-  /** Put on the track before the check: a burst's or a belt's, or what shields absorb. */
+  /** Put on the track before the check: a belt's, or what shields absorb. */
   heat: number
   /** Taken off the hull: what shields did not absorb. */
   hull: number

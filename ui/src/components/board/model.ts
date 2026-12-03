@@ -27,6 +27,7 @@ import {
   fill,
   getJumpOptions,
   hazardAt,
+  inBurst,
   getMissileStats,
   legalDeploymentsAgainst,
   placedShipPositions,
@@ -286,8 +287,11 @@ export interface EventMarks {
   slot: EventSlot
   cardId: number
   kind: EventKind
-  /** Sectors where a ship ending its turn is hit (`hazardAt`): the red cells. */
-  hazard: Position[]
+  /**
+   * The red cells: where a ship ending its turn is hit (`hazardAt`), or where
+   * nobody fires or scans into or out of (a Gamma-ray burst, `inBurst`).
+   */
+  cells: Position[]
   /** Sectors a crossing starts from (`crossingExit`): a wormhole's mouths, framed in red. */
   mouths: Position[]
   /** A card that takes a whole well, as its label at the well's hub. */
@@ -317,14 +321,14 @@ function everyPosition(): Position[] {
 }
 
 /** One card's marks, each sector asked of the engine. */
-function marksOf(card: EventCard, slot: EventSlot, cells: readonly Position[]): EventMarks {
+function marksOf(card: EventCard, slot: EventSlot, board: readonly Position[]): EventMarks {
   const place = card.place
   return {
     slot,
     cardId: card.id,
     kind: card.kind,
-    hazard: cells.filter(p => hazardAt(card, p) !== null),
-    mouths: cells.filter(p => crossingExit([card], p) !== null),
+    cells: board.filter(p => hazardAt(card, p) !== null || inBurst(card, p)),
+    mouths: board.filter(p => crossingExit([card], p) !== null),
     label: WELL_LABELS.has(card.kind) && place.kind === 'cells' ? { wellId: place.wellId } : null,
     derelict:
       slot === 'coming' && place.kind === 'wreck'

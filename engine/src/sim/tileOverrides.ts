@@ -27,6 +27,7 @@ export type TileOverrides = Partial<Record<SubsystemType, Record<string, unknown
 const PASSIVE_FIELDS: ReadonlySet<string> = new Set<keyof PassiveEffect>([
   'dissipationBonus',
   'cheapensJump',
+  'tankFuel',
 ])
 const WEAPON_FIELDS: ReadonlySet<string> = new Set<keyof WeaponStats>([
   'damage',

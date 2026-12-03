@@ -251,7 +251,7 @@ export function describeEvent(e: GameEvent, name: NameResolver): string {
       return `Coming next round: ${EVENT_NAMES[e.kind]}`
     case 'event_now':
       return e.kind
-        ? `Now in force: ${EVENT_NAMES[e.kind]}${e.kind === 'wormhole' ? ' (its mouths stay open until a Collapse)' : ''}`
+        ? `Now in force: ${EVENT_NAMES[e.kind]}${e.kind === 'wormhole' ? ' (it stays open until a Collapse)' : ''}`
         : 'No event in force this round'
     case 'event_deck_reshuffled':
       return `The event discard (${e.cards} cards) is shuffled into a new deck`

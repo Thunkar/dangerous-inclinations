@@ -70,7 +70,7 @@ export const REFUSALS = {
   foldNowhere: 'A fold cannot land where the ship already is',
   foldFuel: 'Not enough fuel for the fold: {mass} needed, {fuel} in the tank by then',
   crossNoWormhole: 'No wormhole is open: nothing to cross',
-  crossNotMouth: "A crossing starts on a sector of an open wormhole's mouths",
+  crossNotMouth: 'A crossing starts on a sector at either end of an open wormhole',
   crossFacing: 'A crossing is made facing prograde, as a jump is (rotate first)',
   crossFuel: 'Not enough fuel for the crossing: {mass} needed, {fuel} in the tank by then',
 
@@ -86,20 +86,24 @@ export const REFUSALS = {
 
   /** Firing. */
   mooredNoFire: 'A moored ship fires at nobody: burn off the berth first',
+  burstNoFire: 'Nobody fires out of the Gamma-ray burst: move out of it first',
   notWeapon: '{slot} is not a weapon',
   noMissiles: '{slot}: no missiles left aboard',
   emptySalvo: '{slot}: a salvo launches a whole number of missiles, at least one',
   tooManyMissiles: '{slot}: {count} missiles planned, {ammo} aboard',
   notSalvo: '{slot} fires once: only a missiles subsystem launches a salvo',
   mooredTarget: '{name} is moored: nobody fires at a ship at a berth',
+  burstTarget: '{name} is in the Gamma-ray burst: nobody fires into it',
   outOfRange: '{slot}: {name} is out of range from where you fire',
   noCriticalSlot: 'A critical names a slot on {name}: {critical} is not one',
   recoilFuel: 'Not enough fuel to compensate the recoil: {mass} needed, {fuel} in the tank by then',
   recoilOffRings: 'Railgun recoil would push you off the rings: compensate or rotate first',
 
   /** Scanning. */
+  burstNoScan: 'Nobody scans out of the Gamma-ray burst: move out of it first',
   noSensor: 'No sensor array aboard',
   mooredScan: '{name} is moored: nobody scans a ship at a berth',
+  burstScan: '{name} is in the Gamma-ray burst: nobody scans into it',
   scanRange:
     'Scan: {name} must be on your ring, up to {range} sectors ahead or in your sector. Rotate first to face them',
   peekNotSlot: 'Scan: {peek} is not a slot on their loadout',

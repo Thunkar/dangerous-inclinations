@@ -1,7 +1,7 @@
 /**
  * 03 · The turn, on a black band because it is the thing a table reads most:
- * the seven steps in order and the environmental turn's three that end a round (`site/turn.ts`,
- * which the rules dialog reads too), the one rule of the opening round, and
+ * the seven steps in order and the environmental turn that ends a round
+ * (`site/turn.ts`, which the rules dialog reads too), the one rule of the opening round, and
  * the event deck that turns at the end of every round, with a sample Coming
  * and Now drawn by the printed cards' own `EventFront`.
  */
@@ -9,7 +9,6 @@ import { Box } from '@mui/material'
 import { PRESS } from '../../design/press'
 import { Body, Display, Kicker, Numeral } from '../poster'
 import { QUIET_TURN, TURN_STEPS } from '../turn'
-import { FIRST_NOW_ROUND } from '../numbers'
 import { EventFront } from '../events/EventCard'
 import { EVENT_DECK, type EventKind } from '../events/deck'
 import { CHEATSHEET } from '../../text/cheatsheet'
@@ -55,10 +54,7 @@ function EventDeck() {
       </Box>
       <Box>
         <SubHead color={PRESS.paper}>{T.events.title}</SubHead>
-        <Points
-          color={PRESS.paper}
-          items={T.events.points.map(point => rich(point, { firstNow: FIRST_NOW_ROUND }))}
-        />
+        <Points color={PRESS.paper} items={T.events.points.map(point => rich(point))} />
       </Box>
     </Box>
   )
@@ -118,9 +114,9 @@ export function TurnSection() {
           component="li"
           sx={{
             bgcolor: PRESS.red,
-            // Ten steps: the round's rule fills the row beside the last (two columns
-            // of three), or a row of its own on two.
-            gridColumn: { sm: '1 / -1', lg: 'span 2' },
+            // Eight steps: the round's rule fills the row beside the last two
+            // (on three columns), or a row of its own (on two).
+            gridColumn: { sm: '1 / -1', lg: 'span 1' },
             p: { xs: 2.5, sm: 3 },
             display: 'flex',
             flexDirection: 'column',

@@ -65,8 +65,11 @@ import type { GameEvent } from '../models/events.ts'
  * v27: Wormholes stay open until a Collapse (`GameState.openWormholes`, the
  *     `wormholes_collapsed` event); no Gravitational lens (`scanned.lensed`
  *     is gone); a crossing faces prograde and costs a jump's fuel.
+ * v28: the fuel tank: `fuel_tank` subsystems carry `Subsystem.fuel`, a
+ *     ship's `reactionMass` is its own fuel and its tanks' together, and
+ *     `subsystem_revealed.reason` may be `tank_drawn`.
  */
-export const RECORDING_SCHEMA_VERSION = 27
+export const RECORDING_SCHEMA_VERSION = 28
 
 /**
  * Why a recording cannot be replayed, or null when it can. A recording made

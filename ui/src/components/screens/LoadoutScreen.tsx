@@ -11,6 +11,7 @@ import {
   calculateShipStatsFromLoadout,
   describeMission,
   describeMissionRequirement,
+  MAX_REACTION_MASS,
   fill,
   missionRequirementStatus,
   missionsMissingRequirements,
@@ -383,7 +384,15 @@ function LoadoutEditor({ me, headerRight }: { me: Player; headerRight?: ReactNod
           >
             {[
               [S.stats.dissipation, fill(S.stats.perTurn, { value: stats.dissipationCapacity })],
-              [S.stats.fuel, stats.reactionMass],
+              [
+                S.stats.fuel,
+                stats.reactionMass > MAX_REACTION_MASS
+                  ? fill(S.stats.fuelSplit, {
+                      own: MAX_REACTION_MASS,
+                      tank: stats.reactionMass - MAX_REACTION_MASS,
+                    })
+                  : stats.reactionMass,
+              ],
               [S.stats.systems, `${filled}/${SLOT_IDS.length}`],
             ].map(([label, value]) => (
               <Box key={label} sx={{ textAlign: 'center' }}>

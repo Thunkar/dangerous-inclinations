@@ -7,7 +7,7 @@
 // the seats, the planets (each planet's station, sale chips, sector numbers,
 // lane markers and coloured bands), the accretion disc, and hull and fuel
 // (each die's inlays: its numbers, its stand's icon, the fuel stand's 0), and
-// the energy and heat cubes. The
+// the energy, heat and fuel cubes. The
 // ship, its base and its subsystems are grey, for players who paint theirs;
 // the dice, their stands and the board are black, the black hole's numbers
 // and streaks and the planets' other bands white. A plate is one colour and
@@ -84,9 +84,10 @@ export const PLATES = [
     colour: 'grey',
     parts: Object.entries(MODULES).map(([type, n]) => [`modules/${type}`, n]),
   },
-  .../** @type {['energy' | 'heat', string][]} */ ([
+  .../** @type {['energy' | 'heat' | 'fuel', string][]} */ ([
     ['energy', 'The energy cubes'],
     ['heat', 'The heat cubes'],
+    ['fuel', "The fuel cubes, for a fuel tank's channel"],
   ]).flatMap(([kind, title]) => [
     {
       id: `${kind}-cubes`,

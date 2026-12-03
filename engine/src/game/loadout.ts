@@ -76,6 +76,8 @@ function createSubsystemInstance(
     ...(slot && { slotGroup: slot.group, slotIndex: slot.index }),
   }
   if (type === 'missiles') subsystem.ammo = getMissileStats().maxAmmo
+  const tank = SUBSYSTEM_CONFIGS[type].passiveEffect?.tankFuel
+  if (tank !== undefined) subsystem.fuel = tank
   return subsystem
 }
 
@@ -97,9 +99,11 @@ export function calculateShipStatsFromLoadout(loadout: ShipLoadout): {
   dissipationCapacity: number
   reactionMass: number
 } {
+  const subsystems = createSubsystemsFromLoadout(loadout)
   return {
-    dissipationCapacity: getDissipationCapacity(createSubsystemsFromLoadout(loadout)),
-    reactionMass: STARTING_REACTION_MASS,
+    dissipationCapacity: getDissipationCapacity(subsystems),
+    // The ship's own fuel starts full, and so does every tank.
+    reactionMass: STARTING_REACTION_MASS + subsystems.reduce((n, s) => n + (s.fuel ?? 0), 0),
   }
 }
 

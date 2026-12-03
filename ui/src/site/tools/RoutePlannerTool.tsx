@@ -39,6 +39,7 @@ import {
   GRAVITY_WELLS,
   MAX_REACTION_MASS,
   SECTORS_PER_RING,
+  SIDE_SLOT_COUNT,
   STATION_DRIFT,
   STATION_RING,
   STARTING_HIT_POINTS,
@@ -56,6 +57,7 @@ import {
   samePosition,
   stationPosition,
   stationTarget,
+  tankCapacity,
   stopsInside,
 } from '@dangerous-inclinations/engine'
 import {
@@ -72,7 +74,17 @@ import { TABLE } from '../../design/tokens'
 import { FONT_DISPLAY, PRESS } from '../../design/press'
 import { Field, Label, Segments, Stepper, Toggle } from './controls'
 import { OrbitalWindows } from './OrbitalWindows'
-import { edit, hasArrived, markDone, startTrip, undoDone, type Trip } from './routeProgress'
+import {
+  capacityOf,
+  edit,
+  hasArrived,
+  markDone,
+  refuel,
+  startTrip,
+  undoDone,
+  type Trip,
+} from './routeProgress'
+import { splitFuel } from '../../utils/fuel'
 import { TOOLS } from '../../text/tools'
 
 const T = TOOLS.route
@@ -441,6 +453,8 @@ export function RoutePlannerTool() {
         at: { wellId: 'blackhole', ring: 3, sector: 0 },
         facing: 'prograde',
         fuel: MAX_REACTION_MASS,
+        tanks: 0,
+        tankFuel: 0,
       },
       createInitialStations()
     )
@@ -468,7 +482,15 @@ export function RoutePlannerTool() {
     setTrip(t => edit(t, { ship: { ...t.ship, ...change } }))
   const setFrom = (at: Position) => setShip({ at })
   const setFacing = (next: Facing) => setShip({ facing: next })
-  const setFuel = (next: number) => setShip({ fuel: next })
+  const setFuel = (next: number) => setTrip(t => edit(t, { ship: refuel(t.ship, next) }))
+  /** A tank comes aboard full and goes with a full tank's fuel. */
+  const setTanks = (next: number) =>
+    setTrip(t =>
+      edit(t, {
+        ship: refuel(t.ship, t.ship.fuel + (next - t.ship.tanks) * tankCapacity(), next),
+      })
+    )
+  const capacity = capacityOf(ship)
   const dropKept = () => setTrip(t => edit(t))
   const setDestination = (next: Destination) => {
     setDestinationRaw(next)
@@ -493,7 +515,7 @@ export function RoutePlannerTool() {
   const options = {
     availableMass: fuel,
     hasFuelScoop: true,
-    maxFuelCapacity: MAX_REACTION_MASS,
+    maxFuelCapacity: capacity,
     hasFuelCompressor: compressor,
     allowWellTransfers: true,
     maxTurns: ROUTE_SEARCH_TURNS,
@@ -524,7 +546,7 @@ export function RoutePlannerTool() {
     return planAlternativesToTarget(origin, target, forward)?.alternatives ?? []
     // `options` is rebuilt from these every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [following, from, facing, destination, station, stations, fuel, keep, compressor])
+  }, [following, from, facing, destination, station, stations, fuel, capacity, keep, compressor])
 
   const current = Math.min(chosen, Math.max(0, routes.length - 1))
   const route = kept ?? routes[current] ?? null
@@ -636,13 +658,24 @@ export function RoutePlannerTool() {
                   onChange={setFacing}
                 />
               </Field>
-              <Field label={T.fuel}>
+              <Field
+                label={ship.tanks ? fill(T.fuelSplit, splitFuel(fuel, ship.tankFuel)) : T.fuel}
+              >
                 <Stepper
                   value={fuel}
                   min={0}
-                  max={MAX_REACTION_MASS}
+                  max={capacity}
                   onChange={setFuel}
                   label={T.fuelAloud}
+                />
+              </Field>
+              <Field label={T.tanks}>
+                <Stepper
+                  value={ship.tanks}
+                  min={0}
+                  max={SIDE_SLOT_COUNT}
+                  onChange={setTanks}
+                  label={T.tanksAloud}
                 />
               </Field>
               <Field label={T.arriveWith}>

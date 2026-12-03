@@ -72,7 +72,7 @@ const CardMarks = memo(function CardMarks({ marks }: { marks: EventMarks }) {
   return (
     <g className={`event-${marks.slot}`}>
       <title>{eventLabel(marks)}</title>
-      {marks.hazard.map(p => {
+      {marks.cells.map(p => {
         const radius = ringRadius(p.wellId, p.ring)
         return (
           <path
