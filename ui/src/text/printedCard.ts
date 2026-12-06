@@ -43,8 +43,8 @@ export const PRINTED_CARD = {
       out: 'out',
       in: 'in',
       coast: { title: 'Coast', line: 'You orbit at your ring’s speed.' },
-      /** Under the coast, one sentence around the scoop's marks: its energy, an arrow, these words and a drop. */
-      scoop: { lead: 'You may scoop:', gain: 'gain your ring’s speed in' },
+      /** Under the coast, one sentence around the scoop's marks: its energy, an arrow, "gain", a drop, the rest. */
+      scoop: { lead: 'You may scoop:', gain: 'gain', speed: 'equal to ring speed.' },
       burn: { title: 'Burn', line: 'You orbit at your ring’s speed, then change rings.' },
       jump: { title: 'Jump' },
       fold: { title: 'Fold', line: 'Never onto a station.' },
