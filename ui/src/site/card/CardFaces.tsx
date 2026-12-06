@@ -445,8 +445,8 @@ function Fan() {
               w={0.35}
               head={0.9}
             />
-            <Fuel x={SCOOP_AT + 8.3} y={0} />
-            <Lines x={SCOOP_AT + 11.1} y={0} lines={[F.moves.scoop.gain]} size={5.4} />
+            <Lines x={SCOOP_AT + 8.3} y={0} lines={[F.moves.scoop.gain]} size={5.4} />
+            <Fuel x={SCOOP_AT + 8.3 + SCOOP_GAIN} y={0} />
           </>
         }
       >
@@ -506,6 +506,8 @@ const JUMP = { x: 47.4, y: MOVE_ROW.first + 2 * MOVE_ROW.step }
 const FOLD = { x: 19.6, y: MOVE_ROW.first + 3 * MOVE_ROW.step }
 /** Where the scoop's marks start in the coast's second sentence: just past "You may scoop:". */
 const SCOOP_AT = 15.2
+/** The width of "gain your ring's speed in" and a space, where the drop that ends the sentence goes. */
+const SCOOP_GAIN = 22.8
 
 /** A compressor's saving, under a move's engines' fuel. */
 function Compressed({ x, y }: { x: number; y: number }) {
