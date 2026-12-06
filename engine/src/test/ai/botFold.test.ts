@@ -240,10 +240,11 @@ describe('bots fold out of fire', () => {
   })
 
   it('stays when the heat of the fold would cost more hull than the laser', () => {
-    // At 7 heat the fold's 6 is 3 hull at the check, which leaves a ship of
-    // 6; the laser takes 2, which would leave 4 and so is worth a fold when cold.
+    // At 9 heat the fold's 6 is 15, which a radiator ship's check takes to 12
+    // without hull and pays 3 for, leaving a ship of 6 with 3; the laser takes
+    // 2, which would leave 4 and so is worth a fold when cold.
     expect(foldsOf(botDecideActions(viewFor(underFire(6, true), 'p1')).actions)).toHaveLength(1)
-    const state = underFire(6, true, 7)
+    const state = underFire(6, true, 9)
     // Not offered at all, so no score has to talk the bot out of it.
     const offered = generateCandidates(situationOf(state), DEFAULT_BOT_PARAMETERS)
     expect(offered.flatMap(c => foldsOf(c.actions))).toHaveLength(0)

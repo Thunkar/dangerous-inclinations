@@ -19,7 +19,7 @@ export const RULES_DIALOG = {
   /**
    * The quick reference, one row a line: the label, then the rule. The
    * slots every row may use: halfShield, fullShield, rackEnergy,
-   * sensorEnergy, maxHeat, dissipation, radiator, shieldPoints, plasmaPoints,
+   * sensorEnergy, redline, dissipation, radiator, shieldPoints, plasmaPoints,
    * intercepts, interceptHeat, hull, fuel, tank, sectors, soft, medium, hard, mostPhase,
    * jumpEnergy, jumpFuel, compressedFuel, foldEnergy, foldEngines, foldFuel, compressedFoldFuel, miss, hitFrom, hitTo, crit,
    * sensorCrit, salvoEnergy, scanRange, tankerFuel, homeRings, deploymentGap,
@@ -36,8 +36,11 @@ export const RULES_DIALOG = {
       'an action too: shields ({halfShield} or {fullShield}), a ballistic rack ({rackEnergy}) or a sensor array ({sensorEnergy}) work until your next turn. Each subsystem does one thing a turn: power it or use it',
     ],
     ['Heat', 'every point of energy on your loadout is 1 heat at your check'],
-    ['Heat track', '{maxHeat} · above it is hull damage. Heat does not reset'],
-    ['Dissipation', 'dissipate {dissipation} (+{radiator} per radiator) at every check'],
+    ['Dissipation', 'dissipate {dissipation} (+{radiator} per radiator) first, at every check'],
+    [
+      'Redline',
+      '{redline} · heat still above it after dissipating is hull damage. Heat does not reset',
+    ],
     [
       'Shields',
       'power at {halfShield} or {fullShield}. Each energy absorbs {shieldPoints} damage ({plasmaPoints} of plasma) and is spent until that player’s turn ends, so the wall is whole for the next attacker. Every point absorbed is heat on your track, paid at your next check. Power them every turn you want them up. Lasers ignore them. A shield with energy unspent this turn stops a disruptor’s hit whole, never its critical',

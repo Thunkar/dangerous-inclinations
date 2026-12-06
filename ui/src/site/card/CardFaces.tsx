@@ -798,7 +798,7 @@ function Shot() {
 
 /**
  * The heat check as one sum, worked from the example: the heat already on the
- * track and the loadout's energy cubes, the redline's hull, then dissipation.
+ * track and the loadout's energy cubes, dissipation, then the redline's hull.
  *
  * The strip is a row of columns, each as wide as what it holds (a term and
  * the name under it, an arrow and the words over and under it), with the
@@ -821,7 +821,7 @@ function HeatStrip() {
   const termW = (v: number) => cube + 0.7 + String(v).length * pt(size) * 0.5
   const hullValue = `−${e.damage}`
   const hullW = pt(7) * 1.5 * 1.1 + 0.7 + textW(hullValue, 7)
-  const over = fill(B.heat.over, { maxHeat: N.maxHeat })
+  const over = fill(B.heat.over, { redline: N.redline })
   const dissipated = fill(B.heat.dissipated, { dissipation: N.dissipation })
   /** An arrow is as wide as the effect under it; the words over it may run over its neighbours' empty tops. */
   const arrowW = (under: number) => Math.max(6, under) + 1
@@ -832,9 +832,9 @@ function HeatStrip() {
     Math.max(cube, ...B.heat.loadout.map(t => textW(t))),
     sign,
     termW(e.total),
-    arrowW(hullW),
-    termW(N.maxHeat),
     arrowW(textW(dissipated, 7)),
+    termW(e.cooled),
+    arrowW(hullW),
     Math.max(termW(e.carry), textW(B.heat.carries)),
   ]
   const gap = (BW - cols.reduce((a, b) => a + b, 0)) / (cols.length - 1)
@@ -843,7 +843,7 @@ function HeatStrip() {
     centre.push(x + w / 2)
     return x + w + gap
   }, 0)
-  const [track, plus, cubes, equals, total, arrow1, capped, arrow2, left] = centre
+  const [track, plus, cubes, equals, total, arrow1, cooled, arrow2, left] = centre
   const termAt = (c: number, v: number) => c - termW(v) / 2
   const Op = ({ x, c }: { x: number; c: string }) => (
     <Cap x={x} y={mid + pt(7) * 0.36} size={7} anchor="middle">
@@ -897,19 +897,19 @@ function HeatStrip() {
       <Op x={equals} c="=" />
       <Heat x={termAt(total, e.total)} y={base} value={e.total} size={size} />
       <Arrowed c={arrow1} w={cols[5]} />
-      <Note x={arrow1} yy={y - 0.9} color={RED}>
-        {over}
-      </Note>
-      <Hull x={arrow1 - hullW / 2} y={below} value={hullValue} size={7} />
-      <Heat x={termAt(capped, N.maxHeat)} y={base} value={N.maxHeat} size={size} />
-      <Arrowed c={arrow2} w={cols[7]} />
-      <Note x={arrow2} yy={y - 0.9}>
+      <Note x={arrow1} yy={y - 0.9}>
         {B.heat.dissipate}
       </Note>
       {/* set as the hull's −3 is, the two effects alike */}
-      <Cap x={arrow2} y={below} size={7} anchor="middle">
+      <Cap x={arrow1} y={below} size={7} anchor="middle">
         {dissipated}
       </Cap>
+      <Heat x={termAt(cooled, e.cooled)} y={base} value={e.cooled} size={size} />
+      <Arrowed c={arrow2} w={cols[7]} />
+      <Note x={arrow2} yy={y - 0.9} color={RED}>
+        {over}
+      </Note>
+      <Hull x={arrow2 - hullW / 2} y={below} value={hullValue} size={7} />
       <Heat x={termAt(left, e.carry)} y={base} value={e.carry} size={size} />
       <Note x={left} yy={below}>
         {B.heat.carries}

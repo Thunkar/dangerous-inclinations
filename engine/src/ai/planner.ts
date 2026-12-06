@@ -117,9 +117,10 @@ export function moveOverheats(
   hull: number,
   heat: number,
   engineEnergy: number,
-  arrivesAtStation: boolean
+  arrivesAtStation: boolean,
+  dissipation: number
 ): boolean {
-  const damage = heatDamage(heat + engineEnergy)
+  const damage = heatDamage(heat + engineEnergy, dissipation)
   return damage > 0 && hull - damage < hullToKeep(arrivesAtStation)
 }
 
@@ -346,7 +347,7 @@ function buildCandidate(
     targetId: target?.player.id,
     followsGoal,
     scans: scanChosen !== null,
-    heatDamage: heatDamage(heat),
+    heatDamage: heatDamage(heat, status.dissipation),
     heatCarried: heatAfterCheck(heat, status.dissipation),
     massSpent,
     completesStep:
@@ -379,7 +380,7 @@ function gateOverheat(situation: TacticalSituation, movement: MovementChoice): M
       view.stations,
       projectPosition(ship, movement.requiredFacing ?? ship.facing, movement.preview)
     ) !== undefined
-  return moveOverheats(status.hull, status.heat, moveHeat(movement), arrives)
+  return moveOverheats(status.hull, status.heat, moveHeat(movement), arrives, status.dissipation)
     ? coastChoice(false)
     : movement
 }
@@ -674,7 +675,9 @@ function sizeShot(
           0,
           Math.min(
             MAX_OVERHEAT,
-            status.hull - hullToKeep(landsOnStation) - heatDamage(status.heat + budget.heatUsed)
+            status.hull -
+              hullToKeep(landsOnStation) -
+              heatDamage(status.heat + budget.heatUsed, status.dissipation)
           )
         )
       : 0

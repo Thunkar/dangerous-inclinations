@@ -28,7 +28,7 @@ import {
   DEFAULT_POINTS_TO_WIN,
   FORWARD_SLOT_COUNT,
   INTERCEPT_HEAT,
-  MAX_HEAT,
+  REDLINE,
   MAX_PLAYERS,
   MIN_PLAYERS,
   MISSION_POINTS,
@@ -938,7 +938,7 @@ function HeatCheckSlide({
             })}
           </Bullet>
           <Bullet t={t} at={9.0}>
-            <b>{fill(H.over, { maxHeat: MAX_HEAT })}</b>
+            <b>{fill(H.over, { redline: REDLINE })}</b>
           </Bullet>
         </Box>
       </Box>

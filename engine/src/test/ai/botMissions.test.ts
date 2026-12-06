@@ -942,15 +942,16 @@ describe('bot heat on a station approach', () => {
   // The heat check comes before the dock (RULES §A Turn): an arrival pays its
   // heat from the hull it has and the dock refills it, so only a check that
   // would destroy the ship rules the move out. Off a station the bot keeps three.
-  it.each<[string, number, number, number, boolean, boolean]>([
-    // label, hull, heat, engine cubes, arrives, too hot
-    ['an arrival left with 2 hull', 5, 12, 1, true, false],
-    ['the same burn going nowhere', 5, 12, 1, false, true],
-    ['an arrival left with 1 hull', 4, 12, 1, true, false],
-    ['an arrival the check destroys', 3, 12, 1, true, true],
-    ['a cool burn', 2, 5, 3, false, false],
-  ])('%s', (_label, hull, heat, engine, arrives, tooHot) => {
-    expect(moveOverheats(hull, heat, engine, arrives)).toBe(tooHot)
+  it.each<[string, number, number, number, boolean, number, boolean]>([
+    // label, hull, heat, engine cubes, arrives, dissipation, too hot
+    ['an arrival left with 2 hull', 5, 12, 1, true, 5, false],
+    ['the same burn going nowhere', 5, 12, 1, false, 5, true],
+    ['the same burn with a radiator, which dissipates first', 5, 12, 1, false, 7, false],
+    ['an arrival left with 1 hull', 4, 12, 1, true, 5, false],
+    ['an arrival the check destroys', 3, 12, 1, true, 5, true],
+    ['a cool burn', 2, 5, 3, false, 5, false],
+  ])('%s', (_label, hull, heat, engine, arrives, dissipation, tooHot) => {
+    expect(moveOverheats(hull, heat, engine, arrives, dissipation)).toBe(tooHot)
   })
 
   /**

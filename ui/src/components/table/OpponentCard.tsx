@@ -25,7 +25,13 @@ import { ShipMark } from '../../ships/ShipMark'
 import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import GpsFixedIcon from '@mui/icons-material/GpsFixed'
 import type { PlayerView, SubsystemId } from '@dangerous-inclinations/engine'
-import { MAX_HEAT, STARTING_HIT_POINTS, fill, holdCounts } from '@dangerous-inclinations/engine'
+import {
+  MAX_HEAT,
+  REDLINE,
+  STARTING_HIT_POINTS,
+  fill,
+  holdCounts,
+} from '@dangerous-inclinations/engine'
 import { FONT_MONO } from '../../theme'
 import { TABLE } from '../../design/tokens'
 import { FONT_DISPLAY } from '../../design/press'
@@ -234,11 +240,11 @@ export function OpponentCard({
         />
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
           <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-            {/* Against the redline, not a guess: heat carries, and 10 is where it costs hull. */}
+            {/* The track's length, red from the redline: past it every point more than the ship dissipates costs hull. */}
             <PipTrack
               value={ship?.heat ?? 0}
               max={Math.max(MAX_HEAT, ship?.heat ?? 0)}
-              color={ship && ship.heat >= MAX_HEAT ? TABLE.danger : TABLE.heat}
+              color={ship && ship.heat >= REDLINE ? TABLE.danger : TABLE.heat}
               label={T.heat}
               size={8}
             />

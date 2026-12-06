@@ -190,10 +190,11 @@ export interface BotStatus {
   heat: number
   dissipation: number
   /**
-   * Heat the ship can still take before the track redlines. Heat carries now,
-   * so this is room to MAX_HEAT rather than room to the dissipation: a turn
-   * that ends above the dissipation is not damage, it is a debt carried into
-   * the next turn, and `ScoredActionPlan.heatCarried` is what prices it.
+   * Heat the ship can still take before its check costs hull (`heatCeiling`).
+   * Heat carries, so this is room to the ceiling rather than room to the
+   * dissipation: a turn that ends above the dissipation is not damage, it is a
+   * debt carried into the next turn, and `ScoredActionPlan.heatCarried` is
+   * what prices it.
    */
   heatBudget: number
   reactionMass: number

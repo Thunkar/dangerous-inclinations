@@ -324,7 +324,7 @@ export function seatOptions(view: GameView): SeatOptions {
     // Room before the track redlines, not room to the dissipation, which heat
     // no longer resets to. Nothing on the loadout carries into this turn's
     // check: it is cleared when the turn starts.
-    heatBudget: heatBudget(ship.heat.currentHeat),
+    heatBudget: heatBudget(ship.heat.currentHeat, dissipation),
     heatCarried: ship.heat.currentHeat,
     dissipation,
     repair: {

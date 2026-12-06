@@ -73,14 +73,27 @@ export const STARTING_HIT_POINTS = 10
  * also why a critical dumping a powered tile's cubes cost 0.21 hull a game
  * across four seats: there was nothing for it to land on.
  *
- * So heat carries. At a check the excess over MAX_HEAT is hull damage and the
- * track stops there; then the ship dissipates and keeps the rest
- * into the next turn. The long run is unchanged (a ship generating more than
+ * So heat carries. The long run is unchanged (a ship generating more than
  * it dissipates still pays the difference every turn once it saturates), but there
  * is now a buffer to spend, so running hot is a state you choose to enter and
  * have to climb out of. Ten to match the hull track: one cube, one track.
+ *
+ * Since 6 Dec 2026 the rule's number is {@link REDLINE}, and this is only the
+ * length of the track the table keeps heat on: what a check carries, and room
+ * for what shields and racks put on it before the owner's next check.
  */
 export const MAX_HEAT = 10
+
+/**
+ * The redline: at a check the ship dissipates first, and every point of heat
+ * still above this is hull damage; the track keeps the rest, never more. A
+ * bare hull so takes 10 at a check without damage, as it did when the excess
+ * over 10 was paid before dissipating, and each radiator raises that by its 2,
+ * which is the point of the order: a radiator raises the most a ship can spend
+ * in a turn, not only how often it can. Measured on 6 Dec 2026 against paying
+ * first: no row of the balance table outside noise (`game/heat.ts`).
+ */
+export const REDLINE = 5
 
 /**
  * Rounds at the start of the game in which nothing reaches another ship.

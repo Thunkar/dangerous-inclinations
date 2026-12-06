@@ -9,7 +9,7 @@
  */
 import { Box, Tooltip, Typography } from '@mui/material'
 import {
-  MAX_HEAT,
+  heatCeiling,
   fill,
   fuelCapacity,
   getDissipationCapacity,
@@ -80,8 +80,9 @@ export function StatusBlock({ accent }: { accent?: string }) {
    */
   const planning = plan?.isMyTurn === true && !live
   const heatAfter = planning ? plan.projectedHeat : heatNow
-  const heatMax = MAX_HEAT
-  const overHeat = heatDamage(heatAfter)
+  /** The most heat the check takes without hull: the redline plus what this ship dissipates. */
+  const heatMax = heatCeiling(dissipation)
+  const overHeat = heatDamage(heatAfter, dissipation)
   /** What is still on the track when the next turn starts. */
   const carried = heatAfterCheck(heatAfter, dissipation)
 
@@ -114,8 +115,8 @@ export function StatusBlock({ accent }: { accent?: string }) {
       ? { label: T.untouchable, tip: T.untouchableTip }
       : null
 
-  /** At the top of the track any heat at all is hull, so it gets its own state. */
-  const atRedline = heatAfter >= MAX_HEAT
+  /** At the ceiling any heat at all is hull, so it gets its own state. */
+  const atRedline = heatAfter >= heatMax
 
   return (
     <Box
@@ -228,7 +229,7 @@ export function StatusBlock({ accent }: { accent?: string }) {
             fill(T.heatTip.check, { dissipation, carried }),
             overHeat > 0
               ? fill(T.heatTip.damage, { damage: overHeat })
-              : fill(T.heatTip.redline, { max: MAX_HEAT }),
+              : fill(T.heatTip.redline, { max: heatMax }),
           ]
             .filter(Boolean)
             .join(' ')}
@@ -257,7 +258,7 @@ export function StatusBlock({ accent }: { accent?: string }) {
                       fontWeight: atRedline ? 700 : 400,
                     }}
                   >
-                    /{MAX_HEAT}
+                    /{heatMax}
                   </Box>
                 </>
               }

@@ -233,7 +233,7 @@ export function planEscape(
   if (!drive || stays.length === 0) return null
   const stayLoss = Math.min(...stays.map(s => exposureAt(situation, s.at, s.heat).hullLoss))
   if (stayLoss === 0 || status.hull - stayLoss > hullFloor) return null
-  const burn = heatDamage(status.heat + foldHeat())
+  const burn = heatDamage(status.heat + foldHeat(), status.dissipation)
   if (burn >= stayLoss || burn >= status.hull) return null
 
   const here = status.position

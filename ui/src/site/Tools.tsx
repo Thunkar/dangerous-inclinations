@@ -7,7 +7,7 @@
  * gone.
  */
 import { Box } from '@mui/material'
-import { MAX_HEAT, fill } from '@dangerous-inclinations/engine'
+import { REDLINE, fill } from '@dangerous-inclinations/engine'
 import { TOOLS as T } from '../text/tools'
 import { FONT_DISPLAY, PRESS } from '../design/press'
 import type { ToolName } from './routes'
@@ -27,7 +27,7 @@ interface Tool {
 
 const TOOLS: Record<ToolName, Tool> = {
   route: { name: 'route', title: T.route.title, blurb: T.route.blurb },
-  heat: { name: 'heat', title: T.heat.title, blurb: fill(T.heat.blurb, { maxHeat: MAX_HEAT }) },
+  heat: { name: 'heat', title: T.heat.title, blurb: fill(T.heat.blurb, { redline: REDLINE }) },
   dice: { name: 'dice', title: T.dice.title, blurb: T.dice.blurb },
 }
 

@@ -8,7 +8,7 @@
  */
 import {
   DEFAULT_DISSIPATION_CAPACITY,
-  MAX_HEAT,
+  REDLINE,
   STATION_DRIFT,
   fill,
   getMissileStats,
@@ -26,7 +26,7 @@ export interface TurnStep {
 
 const T = TURN.steps
 const HEAT = {
-  maxHeat: MAX_HEAT,
+  redline: REDLINE,
   dissipation: DEFAULT_DISSIPATION_CAPACITY,
   radiator: RADIATOR_DISSIPATION,
 }

@@ -25,8 +25,8 @@ import {
 } from '../testUtils.ts'
 
 describe('heat: end-of-turn resolution', () => {
-  // Heat is a track: only the part above MAX_HEAT is hull, and whatever is left
-  // after dissipating (5 here) rides into the next turn.
+  // Heat is a track: the ship dissipates first (5 here), only what is left
+  // above the redline (5) is hull, and the rest rides into the next turn.
   it.each([
     [0, 10, 0, false],
     [5, 10, 0, false],
@@ -41,6 +41,26 @@ describe('heat: end-of-turn resolution', () => {
       expect(getShip(result.gameState, 'p1').hitPoints).toBe(hull)
       expect(getShip(result.gameState, 'p1').heat.currentHeat).toBe(carried)
       expect(eventsOf(result.events, 'heat_check')[0].damage > 0).toBe(damaged)
+    }
+  )
+
+  // Dissipating first is what a radiator buys: each one raises the heat a
+  // check takes without hull by its 2, and the track still keeps at most 5.
+  it.each([
+    ['no radiator', LOADOUTS.gunship, 12, 8, 5],
+    ['one radiator', LOADOUTS.radiator, 12, 10, 5],
+    ['one radiator, hotter', LOADOUTS.radiator, 13, 9, 5],
+    ['two radiators', LOADOUTS.twoRadiators, 14, 10, 5],
+    ['one radiator, cool', LOADOUTS.radiator, 9, 10, 2],
+  ])(
+    '%s: heat %i at the check leaves the hull at %i and carries %i',
+    (_label, loadout, heat, hull, carried) => {
+      const state = withShip(makeTwoPlayerGame({ loadout }), 'p1', {
+        heat: { currentHeat: heat },
+      })
+      const result = executeTurnAs(state, coast(1))
+      expect(getShip(result.gameState, 'p1').hitPoints).toBe(hull)
+      expect(getShip(result.gameState, 'p1').heat.currentHeat).toBe(carried)
     }
   )
 

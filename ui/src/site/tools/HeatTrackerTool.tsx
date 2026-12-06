@@ -26,7 +26,7 @@ import {
   BURN_COSTS,
   COMPRESSED_JUMP_MASS,
   INTERCEPT_HEAT,
-  MAX_HEAT,
+  REDLINE,
   SHIELD_POINTS_PER_ENERGY,
   SUBSYSTEM_CONFIGS,
   WELL_TRANSFER_COSTS,
@@ -189,7 +189,7 @@ export function HeatTrackerTool() {
   const radiators = hull.filter(s => s.type === 'radiator' && !s.isBroken).length
   const dissipation = getDissipationCapacity(hull)
   const atCheck = mat.track + onMat
-  const damage = heatDamage(atCheck)
+  const damage = heatDamage(atCheck, dissipation)
   const next = heatAfterCheck(atCheck, dissipation)
 
   const rows: LedgerRow[] = [
@@ -204,10 +204,6 @@ export function HeatTrackerTool() {
       tone: 'ink',
     })
   }
-  if (damage > 0) {
-    rows.push({ value: `−${damage}`, label: fill(T.overTop, { maxHeat: MAX_HEAT }), tone: 'red' })
-    rows.push({ value: `${MAX_HEAT}`, label: T.stopsAtTop })
-  }
   rows.push({
     value: `−${dissipation}`,
     label:
@@ -217,6 +213,10 @@ export function HeatTrackerTool() {
           })
         : T.dissipate,
   })
+  // Dissipated first: what is still over the redline is the hull's.
+  if (damage > 0) {
+    rows.push({ value: `−${damage}`, label: fill(T.overTop, { redline: REDLINE }), tone: 'red' })
+  }
   rows.push({ value: `${next}`, label: T.intoNextTurn, tone: 'ink' })
 
   const card = (slot: SlotId) => (

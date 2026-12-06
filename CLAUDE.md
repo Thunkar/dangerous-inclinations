@@ -137,7 +137,7 @@ rotate, one move: coast/burn/jump/fold/cross, fire, scan, seize, survey, salvage
 missile flies its 3 steps and may attack the moment it is launched, and a
 seizure, a survey, a salvage and a mark take effect where they come) → own
 missiles from earlier turns fly and ride, in the order that lands → heat
-check (over 10 is hull damage, then dissipate and carry the rest) → docking (on
+check (dissipate, then over 5 is hull damage; carry the rest) → docking (on
 arrival only, and not for a ship its check destroyed) → missions (completed
 cards face-up, Escorts paid) →
 pass. Once a round, after the last seat's turn, comes the environmental turn
@@ -1637,6 +1637,31 @@ not an argument:
   burst), so the numbers give the cover no credit. Its "used" in the
   events table is now a turn ended in the beams, not a hazard hit. The
   three burst cards keep their place at the head of the deck.
+- **Dissipating before the redline.** Adopted 6 Dec 2026, the designer's
+  rule: at a check the ship dissipates first and pays hull for what is
+  still above 5 (`REDLINE`), where it used to pay for the excess over 10
+  and then dissipate. That is a redline of 5 plus the ship's dissipation
+  (`heatCeiling`), so a bare hull plays exactly as before and each radiator
+  raises the most a ship can spend in one turn by 2 (10 / 12 / 14), not
+  only how fast it cools; what a ship can spend turn after turn is its
+  dissipation either way. Measured against paying first on the same seeds:
+  benchmark at 120 games a seat count, rounds 21 / 21 / 20 / 21 either way,
+  kills 2.1 / 3.9 / 5.7 / 8.0 → 1.9 / 4.1 / 6.3 / 8.6 at 3–6 seats; 300
+  games at three and four seats, heat at the check 4.6 → 4.8 and 5.0 → 5.4,
+  shields powered 36 → 37% and 39 → 41% of turns, destructions and missiles
+  identical; balance at 100 games a row over 65 rows, mean row +1.0pp,
+  median +1.0, five rows past 5 (`illogical:convoy+destroy` 45 → 32%, the
+  coin flip, its `unpunished` gone), no new failing flag. The bots spend the
+  room: checks at exactly 10 fell 8.1 → 2.8% and checks at 11–12 rose 0.4 →
+  7.1%, with no heat damage. Every preset but the ghost carries a radiator,
+  so in natural play it is two more heat a turn for nearly every ship. A
+  rule for the table, not a lever. The track stays 10 long (`MAX_HEAT`, the
+  printed channel's two rows of five): it holds what a check carries and
+  what shields and racks add before the owner's next check. The same rule
+  can be worded as paying first against a redline of 10, +2 per radiator
+  (identical at every heat and radiator count); the designer kept the
+  redline at 5, because it reads better and a ship at its redline still
+  has the track's second row free for the heat absorbed between its turns.
 
 Known open problems:
 

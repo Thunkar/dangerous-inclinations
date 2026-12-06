@@ -16,6 +16,7 @@ import {
   fill,
   foldEngines,
   foldFuel,
+  getDissipationCapacity,
   getSubsystemConfig,
   getWellName,
   hasWorkingCompressor,
@@ -93,7 +94,7 @@ function FoldOptions({ to }: { to: Position | null }) {
   const from = plan.moveFrom.position
   const drive = drawFor('jump_drive')
   const engines = foldEngines()
-  const damage = heatDamage(plan.projectedHeat)
+  const damage = heatDamage(plan.projectedHeat, getDissipationCapacity(plan.me.ship.subsystems))
   const line = { color: TABLE.inkSoft, lineHeight: 1.3 } as const
   return (
     <Box

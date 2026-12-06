@@ -12,7 +12,7 @@ import {
   BURN_COSTS,
   DEFAULT_DISSIPATION_CAPACITY,
   INTERCEPT_HEAT,
-  MAX_HEAT,
+  REDLINE,
   SUBSYSTEM_CONFIGS,
   WELL_TRANSFER_COSTS,
   fill,
@@ -37,7 +37,8 @@ const EXAMPLE = {
   spent: energy('railgun') + BURN_COSTS.hard.energy + SUBSYSTEM_CONFIGS.shields.maxEnergy,
 }
 const atCheck = EXAMPLE.carried + EXAMPLE.spent
-const hull = heatDamage(atCheck)
+const cooled = Math.max(0, atCheck - DEFAULT_DISSIPATION_CAPACITY)
+const hull = heatDamage(atCheck, DEFAULT_DISSIPATION_CAPACITY)
 const carries = heatAfterCheck(atCheck, DEFAULT_DISSIPATION_CAPACITY)
 
 /** One action's energy: its mark and name, and the figure it puts on the subsystem. */
@@ -103,7 +104,7 @@ export function HeatSection() {
               rich(T.points.stays),
               rich(T.points.absorbed, { interceptHeat: INTERCEPT_HEAT }),
               rich(T.points.over, {
-                maxHeat: MAX_HEAT,
+                redline: REDLINE,
                 dissipation: DEFAULT_DISSIPATION_CAPACITY,
                 radiator: RADIATOR_DISSIPATION,
               }),
@@ -175,9 +176,9 @@ export function HeatSection() {
                 }),
               },
               { value: `${atCheck}`, label: T.ledger.atCheck, rule: true },
-              { value: `−${hull}`, label: fill(T.ledger.hull, { maxHeat: MAX_HEAT }), tone: 'red' },
-              { value: `${MAX_HEAT}`, label: T.ledger.stops },
               { value: `−${DEFAULT_DISSIPATION_CAPACITY}`, label: T.ledger.dissipate },
+              { value: `${cooled}`, label: T.ledger.cooled },
+              { value: `−${hull}`, label: fill(T.ledger.hull, { redline: REDLINE }), tone: 'red' },
               { value: `${carries}`, label: T.ledger.carries, tone: 'ink' },
             ]}
           />

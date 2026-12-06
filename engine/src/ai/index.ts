@@ -11,7 +11,6 @@
  * function the caller wires to the game's seeded RNG.
  */
 import type { PlayerAction, ShipLoadout } from '../models/game.ts'
-import { MAX_HEAT } from '../models/game.ts'
 import type { Mission, MissionType } from '../models/missions.ts'
 import { saleBlocked } from './behaviors/sales.ts'
 import type { GameView } from '../game/view.ts'
@@ -203,7 +202,7 @@ function buildDecisionLog(
   return {
     situation: {
       health: `${status.hull}/${status.maxHull}`,
-      heat: `${status.heat}/${MAX_HEAT}, dissipates ${status.dissipation}`,
+      heat: `${status.heat} carried, dissipates ${status.dissipation}, budget ${status.heatBudget}`,
       fuel: `${status.reactionMass}/${status.maxReactionMass}`,
       position: `${status.position.wellId} R${status.position.ring} S${status.position.sector} (${status.facing})`,
       threatCount: threats.length,

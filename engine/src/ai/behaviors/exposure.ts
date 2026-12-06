@@ -188,7 +188,11 @@ export function exposureAt(
   const carried = heatAfterCheck(status.heat + turnHeat + defence, status.dissipation)
   const absorbed = damage - through
   const answerHeat = answered > 0 ? INTERCEPT_HEAT : 0
-  return { damage, hullLoss: through + heatDamage(carried + absorbed + answerHeat), hunted }
+  return {
+    damage,
+    hullLoss: through + heatDamage(carried + absorbed + answerHeat, status.dissipation),
+    hunted,
+  }
 }
 
 /** A landing the fold may take: nothing there costs hull, and no hunter reaches it. */

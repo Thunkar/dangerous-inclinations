@@ -228,14 +228,14 @@ export type GameEvent =
       /** The part of `heat` that is cubes sitting on the loadout. */
       cubes: number
       /**
-       * Heat the check dissipated: min(heat, MAX_HEAT) - carried. Not
-       * the ship's dissipation, which would give a face-down radiator away on
-       * a cool check (RULES §Hidden Information: it shows only above 5).
+       * Heat the check dissipated: heat - damage - carried. Not the ship's
+       * dissipation, which would give a face-down radiator away on a cool
+       * check (RULES §Hidden Information: it shows only above 5).
        */
       dissipated: number
-      /** Hull taken for the part of `heat` above MAX_HEAT. */
+      /** Hull taken for what is left of `heat` above REDLINE once dissipated. */
       damage: number
-      /** Heat that rides into the next turn: min(heat, MAX_HEAT) - dissipation. */
+      /** Heat that rides into the next turn: min(heat - dissipation, REDLINE), at least 0. */
       carried: number
     })
   | (Base & {

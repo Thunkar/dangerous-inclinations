@@ -80,7 +80,7 @@ export const PRINTED_CARD = {
       aside: 'step {step}',
       track: ['heat on', 'your track'],
       loadout: ['energy on', 'your loadout'],
-      over: 'over {maxHeat}',
+      over: 'over {redline}',
       dissipate: 'dissipate',
       dissipated: '−{dissipation}',
       carries: 'carries',

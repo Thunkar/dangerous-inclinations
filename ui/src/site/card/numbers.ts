@@ -11,7 +11,7 @@ import {
   INTERCEPT_HEAT,
   PLANET_OUTER_RING,
   TRANSFER_ARC_LENGTH,
-  MAX_HEAT,
+  REDLINE,
   MISSION_POINTS,
   SECTOR_ADJUSTMENT_COST_PER_SECTOR,
   SHIELD_POINTS_PER_ENERGY,
@@ -80,14 +80,15 @@ export const N = {
   plasmaShieldPoints: PLASMA_SHIELD_POINTS,
 
   interceptHeat: INTERCEPT_HEAT,
-  maxHeat: MAX_HEAT,
+  redline: REDLINE,
   dissipation: DEFAULT_DISSIPATION_CAPACITY,
   radiator: RADIATOR_DISSIPATION,
 } as const
 
 /**
  * The worked heat check the back draws: heat carried in, the cubes on the
- * loadout, and what the engine says comes of it with no radiator.
+ * loadout, and what the engine says comes of it with no radiator: dissipated
+ * first, then the hull for what is left over the redline.
  */
 export const HEAT_EXAMPLE = (() => {
   const carried = 4
@@ -97,7 +98,8 @@ export const HEAT_EXAMPLE = (() => {
     carried,
     cubes,
     total,
-    damage: heatDamage(total),
+    cooled: Math.max(0, total - N.dissipation),
+    damage: heatDamage(total, N.dissipation),
     carry: heatAfterCheck(total, N.dissipation),
   }
 })()

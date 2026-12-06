@@ -191,7 +191,7 @@ function analyzeStatus(me: Player, stations: Station[] = []): BotStatus {
     maxHull: ship.maxHitPoints,
     heat: ship.heat.currentHeat,
     dissipation,
-    heatBudget: heatBudget(ship.heat.currentHeat),
+    heatBudget: heatBudget(ship.heat.currentHeat, dissipation),
     reactionMass: ship.reactionMass,
     maxReactionMass: fuelCapacity(ship),
     position: positionOf(ship),

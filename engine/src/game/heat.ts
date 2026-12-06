@@ -12,9 +12,16 @@
  * at the next check twice: its cubes and the shot it stopped.
  *
  * There is no reactor cap any more: a ship may light everything it owns in one
- * turn, and what stops it is this check. At it the ship pays for anything above
- * `MAX_HEAT` in hull, then dissipates and **carries the rest into the next
+ * turn, and what stops it is this check. At it the ship dissipates first, pays
+ * hull for anything left above `REDLINE`, and **carries the rest into the next
  * turn**.
+ *
+ * Dissipating first is what makes a radiator raise the most a ship can spend
+ * in one turn, not only how fast it cools: a check takes `REDLINE` plus the
+ * ship's dissipation before it costs hull (`heatCeiling`), 10 for a bare hull
+ * (the redline before 6 Dec 2026, when the excess over 10 was paid before
+ * dissipating), 12 with a radiator, 14 with two. What a ship can spend turn
+ * after turn is its dissipation either way.
  *
  * Heat used to reset to zero here, which made dissipation a spend limit: under
  * it nothing cost anything, over it every point cost hull, and so no ship ever crossed the line (1.5% of turns, with a mean 3.67
@@ -25,7 +32,7 @@
  * and climb back out over the quiet turns after it.
  */
 import type { ShipState } from '../models/game.ts'
-import { DEFAULT_DISSIPATION_CAPACITY, MAX_HEAT } from '../models/game.ts'
+import { DEFAULT_DISSIPATION_CAPACITY, REDLINE } from '../models/game.ts'
 import type { EventDraft } from '../models/events.ts'
 import type { SubsystemId } from '../models/subsystems.ts'
 import {
@@ -50,19 +57,24 @@ export function coldAtCheck(ship: ShipState): boolean {
   return heatAtCheck(ship) === 0
 }
 
-/** Hull a check at this heat costs: every point above the top of the track. */
-export function heatDamage(heat: number): number {
-  return Math.max(0, heat - MAX_HEAT)
+/** The most heat a check takes without costing hull: the redline plus what the ship dissipates. */
+export function heatCeiling(dissipation: number): number {
+  return REDLINE + dissipation
 }
 
-/** Heat a ship carrying `heat` can still take before its track redlines. */
-export function heatBudget(heat: number): number {
-  return Math.max(0, MAX_HEAT - heat)
+/** Hull a check at this heat costs: every point still above the redline once the ship has dissipated. */
+export function heatDamage(heat: number, dissipation: number): number {
+  return Math.max(0, heat - heatCeiling(dissipation))
 }
 
-/** Heat left on the track after a check: capped at the top, then dissipated. */
+/** Heat a ship carrying `heat` can still take before its check costs hull. */
+export function heatBudget(heat: number, dissipation: number): number {
+  return Math.max(0, heatCeiling(dissipation) - heat)
+}
+
+/** Heat left on the track after a check: dissipated, then capped at the redline. */
 export function heatAfterCheck(heat: number, dissipation: number): number {
-  return Math.max(0, Math.min(heat, MAX_HEAT) - dissipation)
+  return Math.min(Math.max(0, heat - dissipation), REDLINE)
 }
 
 /**
@@ -70,8 +82,8 @@ export function heatAfterCheck(heat: number, dissipation: number): number {
  *
  * 1. Every cube on the loadout is a point of heat, however it got there.
  * 2. A ship that made no heat at all repairs the tile its owner named.
- * 3. Anything over `MAX_HEAT` is hull damage, and the track stops at the top.
- * 4. The ship dissipates; what is left carries to the next turn.
+ * 3. The ship dissipates.
+ * 4. Anything left over `REDLINE` is hull damage; the rest carries to the next turn.
  *
  * **Cold repair.** Heat 0 at the check means not a cube on the loadout and
  * nothing carried on the track: nothing used or powered this turn, nothing
@@ -97,7 +109,7 @@ export function resolveEndOfTurnHeat(
   const cubes = heatFromCubes(ship.subsystems)
   const heat = heatAtCheck(ship)
   const dissipation = getDissipationCapacity(ship.subsystems)
-  const damage = heatDamage(heat)
+  const damage = heatDamage(heat, dissipation)
   const carried = heatAfterCheck(heat, dissipation)
   const events: EventDraft[] = []
   let next = ship
@@ -124,7 +136,7 @@ export function resolveEndOfTurnHeat(
     }
   }
 
-  const dissipated = Math.min(heat, MAX_HEAT) - carried
+  const dissipated = heat - damage - carried
   events.push({ type: 'heat_check', playerId, heat, cubes, dissipated, damage, carried })
   if (damage > 0) next = { ...next, hitPoints: Math.max(0, next.hitPoints - damage) }
 

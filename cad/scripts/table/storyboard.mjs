@@ -25,7 +25,7 @@ import {
   DEFAULT_POINTS_TO_WIN,
   FORWARD_SLOT_COUNT,
   INTERCEPT_HEAT,
-  MAX_HEAT,
+  REDLINE,
   MAX_PLAYERS,
   MIN_PLAYERS,
   MISSION_POINTS,
@@ -119,7 +119,7 @@ const slideWords = {
       dissipation: DEFAULT_DISSIPATION_CAPACITY,
       radiator: RADIATOR_DISSIPATION,
     }),
-    fill(S.heatCheck.over, { maxHeat: MAX_HEAT }),
+    fill(S.heatCheck.over, { redline: REDLINE }),
   ],
   fight: [
     S.fight.title,

@@ -115,9 +115,8 @@ export const EXPLAINER = {
       kicker: 'Energy and heat',
       title: 'The heat check',
       lede: 'The cubes on your ship, plus the heat on your track.',
-      dissipate:
-        'Dissipate {dissipation} (+{radiator} for each radiator). Carry the rest into your next turn.',
-      over: 'Over {maxHeat}: each point over is 1 hull damage, and your heat stops at {maxHeat}.',
+      dissipate: 'Dissipate {dissipation} first (+{radiator} for each radiator).',
+      over: 'Still over {redline}: each point over is 1 hull damage. Carry the rest into your next turn.',
     },
     fight: {
       n: '06',
@@ -254,7 +253,7 @@ export const EXPLAINER = {
       'Coasting with the scoop running costs three energy and gains fuel equal to your ring’s speed. Six, here.',
     heat: 'Every action puts energy cubes on the subsystem that does it, and they stay there until your next turn.',
     heatCheck:
-      'At your heat check, every energy cube on your ship is a point of heat, added to the heat already on your track. Dissipate five, plus two for each radiator, and carry the rest into your next turn. Over ten, every point over is hull damage.',
+      'At your heat check, every energy cube on your ship is a point of heat, added to the heat already on your track. Dissipate five, plus two for each radiator. Every point still over five is hull damage, and the rest carries into your next turn.',
     check:
       'Here green jumped. Three cubes go on the engines for the jump, two on each rack, and one on the shields: eight cubes on the ship. At the check, put a heat cube on your track for each of them. Eight go on, so the track reaches ten. Take five off to dissipate, and two more for the radiator. Three stay on the track for your next turn.',
     fight:

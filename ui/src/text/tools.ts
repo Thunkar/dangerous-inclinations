@@ -93,7 +93,7 @@ export const TOOLS = {
   heat: {
     title: 'Heat check',
     blurb:
-      'Your loadout on a mat: each press on a subsystem powers it a step. The check bills the hull for anything over {maxHeat}, dissipates and carries the rest.',
+      'Your loadout on a mat: each press on a subsystem powers it a step. The check dissipates first, bills the hull for anything still over {redline} and carries the rest.',
     tap: 'A tap on a subsystem',
     powers: 'Powers it',
     breaks: 'Breaks or fixes it',
@@ -152,8 +152,7 @@ export const TOOLS = {
     total: 'at the check',
     coldRepair: 'cold: repair one broken subsystem',
     cold: 'cold',
-    overTop: 'hull: everything over {maxHeat}',
-    stopsAtTop: 'the track stops at the top',
+    overTop: 'hull: everything still over {redline}',
     dissipate: 'dissipate',
     dissipateWith: 'dissipate ({radiators})',
     oneRadiator: '{count} radiator',
