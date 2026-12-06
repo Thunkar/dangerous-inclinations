@@ -149,10 +149,13 @@ export const CARD_CSS = `
   grid-auto-rows: 1fr; column-gap: 1.6mm; row-gap: 1.4mm; align-items: center;
 }
 .cs-sees p { line-height: 1.15; }
-.cs-roomy { gap: 3.2mm; }
+.cs-roomy { gap: 3mm; }
 .cs-roomy p { font-size: 6pt; }
 .cs-roomy .cs-sees { row-gap: 2.6mm; }
-.cs-notes { margin: 0; padding: 0 0 0 2.6mm; list-style: square; display: flex; flex-direction: column; gap: 0.5mm; }
+/* The heat notes' square bullets drawn, not the browser's marker, which sits a wide gap off its words. */
+.cs-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5mm; }
+.cs-notes li { display: flex; align-items: baseline; gap: 1.2mm; }
+.cs-notes li::before { content: ''; flex: none; width: 0.9mm; height: 0.9mm; background: ${INK}; align-self: center; }
 .cs-notes p { line-height: 1.15; }
 
 /* The printed pages of every print on the page (print/PrintPages.tsx):

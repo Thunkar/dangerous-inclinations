@@ -193,7 +193,7 @@ export const CHEATSHEET = {
       absorbed:
         'Damage your shields absorb is heat too, a point for a point. A rack that rolls at missiles adds {interceptHeat} heat, however many it rolls at.',
       over: 'At your check, dissipate {dissipation} ({radiator} more per radiator) first. Each point still above {redline} is 1 hull damage, and the rest stays on your track.',
-      cold: 'Start your turn at 0 heat and power nothing: at your check, you repair one broken subsystem.',
+      cold: 'No heat carried and an empty loadout at your check? Repair one broken subsystem. Dissipating does not count: you must carry none into your turn and power nothing.',
       fuel: 'Fuel cubes in a fuel tank are fuel, not energy. They are no heat.',
     },
     energyTitle: 'Energy each action puts on its subsystem',

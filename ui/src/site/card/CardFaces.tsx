@@ -432,11 +432,25 @@ function Fan() {
         gap={1.4}
         title={F.moves.coast.title}
         line={F.moves.coast.line}
+        under={
+          <>
+            <Lines x={0} y={0} lines={[F.moves.scoop.lead]} size={5.4} />
+            <Energy x={SCOOP_AT} y={0} type="scoop" value={N.scoop} />
+            <Arrow
+              x1={SCOOP_AT + 5.6}
+              y1={-0.7}
+              x2={SCOOP_AT + 7.6}
+              y2={-0.7}
+              color={INK}
+              w={0.35}
+              head={0.9}
+            />
+            <Fuel x={SCOOP_AT + 8.3} y={0} />
+            <Lines x={SCOOP_AT + 11.1} y={0} lines={[F.moves.scoop.gain]} size={5.4} />
+          </>
+        }
       >
         <Fuel x={0} y={0} value={0} />
-        <Energy x={5} y={0} type="scoop" value={`+${N.scoop}`} />
-        <Arrow x1={10.6} y1={-1} x2={12.6} y2={-1} color={INK} w={0.35} head={0.9} />
-        <Fuel x={13.2} y={0} value={F.moves.speed} />
       </MoveLabel>
       <MoveLabel
         x={BURN.x}
@@ -486,10 +500,12 @@ function Fan() {
  * end of its path, the four spaced evenly down the fan.
  */
 const MOVE_ROW = { first: 9.6, step: 12.4 }
-const COAST = { x: 21, y: MOVE_ROW.first }
-const BURN = { x: 28, y: MOVE_ROW.first + MOVE_ROW.step }
+const COAST = { x: 23.6, y: MOVE_ROW.first }
+const BURN = { x: 28, y: MOVE_ROW.first + MOVE_ROW.step + 1.6 }
 const JUMP = { x: 47.4, y: MOVE_ROW.first + 2 * MOVE_ROW.step }
 const FOLD = { x: 19.6, y: MOVE_ROW.first + 3 * MOVE_ROW.step }
+/** Where the scoop's marks start in the coast's second sentence: just past "You may scoop:". */
+const SCOOP_AT = 15.2
 
 /** A compressor's saving, under a move's engines' fuel. */
 function Compressed({ x, y }: { x: number; y: number }) {
@@ -497,9 +513,10 @@ function Compressed({ x, y }: { x: number; y: number }) {
 }
 
 /**
- * A move's name, its costs drawn after it, and one sentence under; a leader
- * rule runs from the name towards the end of the move's path (`to`, in the
- * fan's millimetres) and stops `gap` short of it, so it covers nothing.
+ * A move's name, its costs drawn after it, one sentence under and, `under`
+ * that, a row of marks for what the move may also do (the coast's scoop); a
+ * leader rule runs from the name towards the end of the move's path (`to`, in
+ * the fan's millimetres) and stops `gap` short of it, so it covers nothing.
  */
 function MoveLabel({
   x,
@@ -508,6 +525,7 @@ function MoveLabel({
   gap,
   title,
   line,
+  under,
   children,
 }: {
   x: number
@@ -516,6 +534,7 @@ function MoveLabel({
   gap: number
   title: string
   line?: string
+  under?: ReactNode
   children: ReactNode
 }) {
   const mid = y - pt(7.2) * 0.36
@@ -531,6 +550,7 @@ function MoveLabel({
         </Cap>
         <g transform="translate(9.4 0)">{children}</g>
         {line && <Lines x={0} y={2.7} lines={[line]} size={5.4} />}
+        {under && <g transform="translate(0 6.4)">{under}</g>}
       </g>
     </g>
   )
@@ -571,7 +591,7 @@ export function CardBack() {
           <g transform="translate(0.1 0.8)">
             <Eye x={1.5} y={1.8} />
             <Arrow x1={3.1} y1={1.8} x2={4.4} y2={1.8} color={INK} w={0.35} head={0.9} />
-            <Tile x={4.6} y={0.2} s={1.8} />
+            <Tile x={4.6} y={0.9} s={1.8} />
           </g>
         </See>
         <See text={B.sees.docked}>
@@ -589,7 +609,7 @@ export function CardBack() {
 const SEE = 1.25
 
 /**
- * One thing the table sees: its pictogram centred in a cell of the grid's
+ * One reminder: its pictogram centred in a cell of the grid's
  * icon column, every cell the same size, and its sentence beside it.
  */
 function See({ text, children }: { text: string; children: ReactNode }) {
@@ -801,17 +821,21 @@ function Shot() {
  * track and the loadout's energy cubes, dissipation, then the redline's hull.
  *
  * The strip is a row of columns, each as wide as what it holds (a term and
- * the name under it, an arrow and the words over and under it), with the
- * room left over shared out between them. Everything in a column is centred
- * on it, and every name and effect stands on one baseline.
+ * the name under it, an arrow and its name and effect stacked over it), with
+ * the room left over shared out between them. Everything in a column is
+ * centred on it. The terms' names stand on one baseline under the row and the
+ * arrows' effects over it, so the hull's −3 never reads as part of "carries".
  */
 function HeatStrip() {
   const e = HEAT_EXAMPLE
   const size = 9.6
   const label = 5.8
   const cube = size * 0.3528 * 1.5
-  const y = 3
+  const y = 4.7
   const mid = y + cube / 2
+  /** The arrows' effects just over the arrow, their names a line above. */
+  const effect = mid - 1.9
+  const name = effect - 3.5
   const base = mid + pt(size) * 0.36
   const below = y + cube + 2.4
   const line2 = below + pt(label) * 1.15
@@ -823,11 +847,11 @@ function HeatStrip() {
   const hullW = pt(7) * 1.5 * 1.1 + 0.7 + textW(hullValue, 7)
   const over = fill(B.heat.over, { redline: N.redline })
   const dissipated = fill(B.heat.dissipated, { dissipation: N.dissipation })
-  /** An arrow is as wide as the effect under it; the words over it may run over its neighbours' empty tops. */
-  const arrowW = (under: number) => Math.max(6, under) + 1
+  /** An arrow is as wide as the effect over it and a margin, so the effect clears the terms either side. */
+  const arrowW = (over: number) => Math.max(6, over) + 3
   const sign = 2.4
   const cols = [
-    Math.max(termW(e.carried), ...B.heat.track.map(t => textW(t))),
+    Math.max(termW(e.carried), ...B.heat.carried.map(t => textW(t))),
     sign,
     Math.max(cube, ...B.heat.loadout.map(t => textW(t))),
     sign,
@@ -873,10 +897,10 @@ function HeatStrip() {
     <Pic w={BW} h={line2 + 0.6}>
       <Heat x={termAt(track, e.carried)} y={base} value={e.carried} size={size} />
       <Note x={track} yy={below}>
-        {B.heat.track[0]}
+        {B.heat.carried[0]}
       </Note>
       <Note x={track} yy={line2}>
-        {B.heat.track[1]}
+        {B.heat.carried[1]}
       </Note>
       <Op x={plus} c="+" />
       {/* the loadout's energy cubes, three to a row, in a cube's square */}
@@ -897,19 +921,19 @@ function HeatStrip() {
       <Op x={equals} c="=" />
       <Heat x={termAt(total, e.total)} y={base} value={e.total} size={size} />
       <Arrowed c={arrow1} w={cols[5]} />
-      <Note x={arrow1} yy={y - 0.9}>
+      <Note x={arrow1} yy={name}>
         {B.heat.dissipate}
       </Note>
       {/* set as the hull's −3 is, the two effects alike */}
-      <Cap x={arrow1} y={below} size={7} anchor="middle">
+      <Cap x={arrow1} y={effect} size={7} anchor="middle">
         {dissipated}
       </Cap>
       <Heat x={termAt(cooled, e.cooled)} y={base} value={e.cooled} size={size} />
       <Arrowed c={arrow2} w={cols[7]} />
-      <Note x={arrow2} yy={y - 0.9} color={RED}>
+      <Note x={arrow2} yy={name} color={RED}>
         {over}
       </Note>
-      <Hull x={arrow2 - hullW / 2} y={below} value={hullValue} size={7} />
+      <Hull x={arrow2 - hullW / 2} y={effect} value={hullValue} size={7} />
       <Heat x={termAt(left, e.carry)} y={base} value={e.carry} size={size} />
       <Note x={left} yy={below}>
         {B.heat.carries}

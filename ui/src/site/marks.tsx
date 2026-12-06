@@ -206,8 +206,9 @@ export function markWidth(
 
 /**
  * A compressor's saving: the compressor, then the engines' fuel struck out
- * for what it costs with one aboard (a jump's 3 for 1, and so a fold's
- * engines' share). `from` and `to` are the engine's numbers.
+ * and an arrow to what it costs with one aboard (a jump's 3 for 1, and so a
+ * fold's engines' share), the drop drawn once. `from` and `to` are the
+ * engine's numbers.
  */
 export function Compressed({
   x,
@@ -245,7 +246,7 @@ export function Compressed({
         d={`M${a2} ${mid}L${a2 - 0.9 * k} ${mid - 0.5 * k}L${a2 - 0.9 * k} ${mid + 0.5 * k}z`}
         fill={INK}
       />
-      <Fuel x={a2 + 0.6 * k} y={y} value={to} size={size} />
+      <Value x={a2 + 0.6 * k} y={y} value={to} size={size} />
     </g>
   )
 }
@@ -260,6 +261,6 @@ export function compressedWidth(to: number, size = 5.6): number {
     GAP +
     3.6 * k +
     0.6 * k +
-    markWidth('fuel', to, size)
+    String(to).length * size * PT * 0.52
   )
 }

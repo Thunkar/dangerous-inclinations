@@ -32,7 +32,7 @@ export const TURN = {
     heatCheck: {
       title: 'Heat check',
       blurb:
-        'A hazard in force where your turn ends hits you first. Every point of energy on your loadout is 1 heat. At 0 heat, repair one subsystem. Dissipate {dissipation} ({radiator} more per radiator). Each point still above {redline} is 1 hull damage; carry the rest.',
+        'A hazard in force where your turn ends hits you first. Every point of energy on your loadout is 1 heat. No heat carried and an empty loadout? Repair one broken subsystem. Dissipate {dissipation} ({radiator} more per radiator). Each point still above {redline} is 1 hull damage; carry the rest.',
     },
     docking: {
       title: 'Dock',

@@ -43,9 +43,9 @@ export const PRINTED_CARD = {
       out: 'out',
       in: 'in',
       coast: { title: 'Coast', line: 'You orbit at your ring’s speed.' },
-      /** The scoop's fuel, after the arrow. */
-      speed: '+speed',
-      burn: { title: 'Burn', line: 'You orbit, then change rings.' },
+      /** Under the coast, one sentence around the scoop's marks: its energy, an arrow, a drop. */
+      scoop: { lead: 'You may scoop:', gain: 'equal to your ring’s speed.' },
+      burn: { title: 'Burn', line: 'You orbit at your ring’s speed, then change rings.' },
       jump: { title: 'Jump' },
       fold: { title: 'Fold', line: 'Never onto a station.' },
     },
@@ -78,7 +78,7 @@ export const PRINTED_CARD = {
     heat: {
       title: 'Heat check',
       aside: 'step {step}',
-      track: ['heat on', 'your track'],
+      carried: ['heat', 'carried'],
       loadout: ['energy on', 'your loadout'],
       over: 'over {redline}',
       dissipate: 'dissipate',
@@ -86,15 +86,15 @@ export const PRINTED_CARD = {
       carries: 'carries',
       notes: [
         'Each radiator adds +{radiator} dissipation.',
-        'At 0 heat, repair one broken slot.',
+        'No heat carried and an empty loadout? Repair one broken subsystem.',
         'Shields and racks add heat on other players’ turns too.',
       ],
     },
     sees: {
-      title: 'What the table sees',
-      energy: 'Its energy is public.',
-      faceUp: 'Face-up once it acts or breaks.',
-      scan: 'A scan sees one.',
+      title: 'Reminders',
+      energy: 'A subsystem’s energy is public.',
+      faceUp: 'A subsystem is revealed once it acts or breaks.',
+      scan: 'A scan lets you see a subsystem.',
       docked: 'A docked ship can’t fire or be fired at.',
     },
   },

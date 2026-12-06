@@ -53,7 +53,10 @@ export const RULES_DIALOG = {
       'Critical',
       "names any slot. Breaks it through shields, and dumps its energy as heat (a subsystem holds its energy until its owner's next turn)",
     ],
-    ['Repair', 'a station, on arrival, fixes everything. Or one subsystem a turn at 0 heat'],
+    [
+      'Repair',
+      'a station, on arrival, fixes everything. Or one broken subsystem a turn, with no heat carried and an empty loadout',
+    ],
     ['Hull', '{hull}'],
     ['Fuel', '{fuel} of your own, +{tank} a fuel tank'],
     ['Sectors per ring', '{sectors}'],
