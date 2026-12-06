@@ -447,7 +447,12 @@ function Fan() {
             />
             <Lines x={SCOOP_AT + 8.3} y={0} lines={[F.moves.scoop.gain]} size={5.4} />
             <Fuel x={SCOOP_AT + 8.3 + SCOOP_GAIN} y={0} />
-            <Lines x={SCOOP_AT + 11.1 + SCOOP_GAIN} y={0} lines={[F.moves.scoop.speed]} size={5.4} />
+            <Lines
+              x={SCOOP_AT + 11.1 + SCOOP_GAIN}
+              y={0}
+              lines={[F.moves.scoop.speed]}
+              size={5.4}
+            />
           </>
         }
       >
