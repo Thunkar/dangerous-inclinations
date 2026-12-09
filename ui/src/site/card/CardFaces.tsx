@@ -563,7 +563,7 @@ const MOVE_ROW = { first: 9.6, step: 12.4 }
 const COAST = { x: 23.6, y: MOVE_ROW.first }
 const BURN = { x: 28, y: MOVE_ROW.first + MOVE_ROW.step + 1.6 }
 const JUMP = { x: 47.4, y: MOVE_ROW.first + 2 * MOVE_ROW.step + 2 }
-const FOLD = { x: 19.6, y: MOVE_ROW.first + 3 * MOVE_ROW.step + 3.6 }
+const FOLD = { x: 19.6, y: MOVE_ROW.first + 3 * MOVE_ROW.step + 5.4 }
 /** Where the scoop's marks start in the coast's second sentence: just past "You may scoop:". */
 const SCOOP_AT = 15.2
 /** The width of "gain" and a space, where the drop goes. */

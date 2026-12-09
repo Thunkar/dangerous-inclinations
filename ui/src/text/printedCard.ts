@@ -57,7 +57,7 @@ export const PRINTED_CARD = {
         title: 'Jump',
         phase: [
           'You land on the matching sector of the arc.',
-          'Phasing: any other sector, {fuel} fuel a sector.',
+          'Phasing: any other sector of the arc, {fuel} fuel a sector.',
         ],
       },
       fold: { title: 'Fold', line: 'Never onto a station.' },
