@@ -36,7 +36,8 @@ export const SUBSYSTEM_CSS = `
 .sx-band { height: ${TILE.band}mm; display: flex; align-items: center; gap: 1.1mm; padding: 0 0 0 1.1mm; color: ${PRESS.paper}; }
 .sx-band .sx-name { font-size: 3.3mm; font-weight: 700; text-transform: uppercase; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
 .sx-numbers { margin-left: auto; align-self: stretch; background: ${PRESS.paper}; color: ${PRESS.ink}; padding: 0 0.8mm 0 0.6mm; display: flex; align-items: center; }
-.sx-tilebody { flex: 1; display: flex; flex-direction: column; padding: ${TILE.pad.top}mm ${TILE.pad.x}mm ${TILE.pad.bottom}mm; gap: ${TILE.gap}mm; border: ${TILE.border}mm solid; border-top: 0; }
+.sx-tilebody { flex: 1; display: flex; flex-direction: column; padding: ${TILE.pad.top}mm ${TILE.pad.x}mm ${TILE.pad.bottom}mm; gap: ${TILE.gap}mm; border: ${TILE.border}mm solid transparent; border-top: 0; }
+.sx-edge { position: absolute; inset: 0; border: ${TILE.border}mm solid; pointer-events: none; }
 .sx-line { display: flex; align-items: center; justify-content: space-between; height: ${TILE.line}mm; }
 .sx-slot { font-size: 1.75mm; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: ${PRESS.ink}; white-space: nowrap; }
 .sx-chip { display: flex; align-items: center; gap: 0.7mm; }

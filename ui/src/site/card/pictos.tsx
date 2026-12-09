@@ -205,10 +205,18 @@ function decagon(cx: number, cy: number, r: number): string {
   )
 }
 
+/** How far a d10 face reaches left and right of its centre, its stroke and any second rule included. */
+export function d10HalfWidth(kind: FaceKind, r = 2.6): number {
+  const rule = kind === 'crit' || kind === 'sensor' ? 0.75 : 0
+  return (r + rule) * Math.cos(Math.PI / 10) + 0.35 / 2
+}
+
 /**
  * One face of the d10 as a decagon. A miss is open, a hit solid black, a
  * critical solid red inside a second rule, and a face that is a critical only
- * with a powered sensor is black with that same second rule in red.
+ * with a powered sensor is black inside that same second rule. Each face and
+ * its rule are one ink, so a colour printer that lays red a little off black
+ * cannot set the rule off centre.
  */
 export function D10({
   cx,
@@ -226,17 +234,13 @@ export function D10({
   size?: number
 }) {
   const fill = kind === 'miss' ? PAPER : kind === 'crit' ? RED : INK
+  const ink = kind === 'crit' ? RED : INK
   return (
     <g>
       {(kind === 'crit' || kind === 'sensor') && (
-        <path
-          d={decagon(cx, cy, r + 0.75)}
-          fill="none"
-          stroke={kind === 'crit' ? INK : RED}
-          strokeWidth={0.35}
-        />
+        <path d={decagon(cx, cy, r + 0.75)} fill="none" stroke={ink} strokeWidth={0.35} />
       )}
-      <path d={decagon(cx, cy, r)} fill={fill} stroke={INK} strokeWidth={0.35} />
+      <path d={decagon(cx, cy, r)} fill={fill} stroke={ink} strokeWidth={0.35} />
       <text
         x={cx}
         y={cy + pt(size) * 0.36}

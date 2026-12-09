@@ -45,8 +45,21 @@ export const PRINTED_CARD = {
       coast: { title: 'Coast', line: 'You orbit at your ring’s speed.' },
       /** Under the coast, one sentence around the scoop's marks: its energy, an arrow, "gain", a drop, the rest. */
       scoop: { lead: 'You may scoop:', gain: 'gain', speed: 'equal to ring speed.' },
-      burn: { title: 'Burn', line: 'You orbit at your ring’s speed, then change rings.' },
-      jump: { title: 'Jump' },
+      burn: {
+        title: 'Burn',
+        line: 'You orbit at your ring’s speed, then change rings.',
+        phase: [
+          'Phasing: land short or up to {ahead} sectors long,',
+          '{fuel} fuel a sector. You still move at least one.',
+        ],
+      },
+      jump: {
+        title: 'Jump',
+        phase: [
+          'You land on the matching sector of the arc.',
+          'Phasing: any other sector, {fuel} fuel a sector.',
+        ],
+      },
       fold: { title: 'Fold', line: 'Never onto a station.' },
     },
     quiet:

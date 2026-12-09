@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { PRINTED_CARD } from '../../text/printedCard'
-import { frameStyle } from '../print/frame'
+import { FRAME_MM, frameStyle } from '../print/frame'
 import { PrintScale } from '../print/hairline'
 import { CARD_SCALE, playerBox } from './cardStyles'
 import type { Face as Side } from './sheet'
@@ -39,6 +39,10 @@ export function Face({
             </div>
           </PrintScale.Provider>
         </div>
+        <div
+          className="di-band"
+          style={{ inset: `-${FRAME_MM[side]}mm`, borderWidth: `${FRAME_MM[side]}mm` }}
+        />
       </div>
     </div>
   )

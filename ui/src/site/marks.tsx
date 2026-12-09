@@ -2,8 +2,8 @@
  * The marks the player card and the subsystems card share, so one meaning has
  * one picture on both: energy is a square with the subsystem's mark and a number,
  * fuel is a drop with a number, heat is a red cube with a number, hull damage
- * is the hull die's traced mark with a number, and a roll is a d10 with the
- * faces it needs.
+ * is the hull die's traced mark with a number, a ring's speed is an orbit
+ * arrow with a number, and a roll is a d10 with the faces it needs.
  *
  * Each draws inside an `<svg>` whose user unit is a millimetre. `x` is the
  * mark's left edge and `y` the baseline of its number, so a mark sits on a
@@ -193,12 +193,36 @@ export function Die({ x, y, value, size = 5.6, red }: MarkProps & { red?: boolea
  * The width a mark takes, picture, gap and number, for setting marks in a row.
  * The number's width is estimated at the display face's average capital.
  */
+/**
+ * A ring's speed: the sectors it carries a ship each turn, drawn as an orbit
+ * round a body, clockwise as prograde is on the card.
+ */
+export function Speed({ x, y, value, size = 5.6 }: MarkProps) {
+  const s = side(size)
+  const k = s / 10
+  return (
+    <g>
+      <g transform={`translate(${x} ${top(y, size)}) scale(${k})`} fill={INK}>
+        <circle cx={5} cy={5.5} r={1.3} />
+        <path
+          d="M7.858 3.85A3.3 3.3 0 1 1 3.605 2.509"
+          fill="none"
+          stroke={INK}
+          strokeWidth={1.3}
+        />
+        <path d="M6.7 2.2L3.5 0.5L3.5 3.9Z" />
+      </g>
+      {value !== undefined && <Value x={x + s + GAP * 0.6} y={y} value={value} size={size} />}
+    </g>
+  )
+}
+
 export function markWidth(
-  kind: 'energy' | 'fuel' | 'heat' | 'hull' | 'die',
+  kind: 'energy' | 'fuel' | 'heat' | 'hull' | 'die' | 'speed',
   value?: string | number,
   size = 5.6
 ): number {
-  const scale = { energy: 1, heat: 1, fuel: 0.72, hull: 1.1, die: 1.08 }[kind]
+  const scale = { energy: 1, heat: 1, fuel: 0.72, hull: 1.1, die: 1.08, speed: 1 }[kind]
   const s = side(size) * scale
   const chars = value === undefined ? 0 : String(value).length
   return s + (chars ? GAP + chars * size * PT * 0.52 : 0)

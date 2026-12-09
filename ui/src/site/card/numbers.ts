@@ -14,6 +14,8 @@ import {
   REDLINE,
   MISSION_POINTS,
   SECTOR_ADJUSTMENT_COST_PER_SECTOR,
+  BLACKHOLE_RINGS,
+  getAdjustmentRange,
   SHIELD_POINTS_PER_ENERGY,
   STATION_DRIFT,
   SUBSYSTEM_CONFIGS,
@@ -64,6 +66,11 @@ export const N = {
   holeOuter: BLACK_HOLE_OUTER_RING,
   planetOuter: PLANET_OUTER_RING,
   phaseFuel: SECTOR_ADJUSTMENT_COST_PER_SECTOR,
+  /** The black hole's rings' speeds, ring 1 first. */
+  ringSpeeds: BLACKHOLE_RINGS.map(r => r.velocity),
+  /** Phasing on the fan's burn, from the black hole's ring 3. */
+  phaseAhead: getAdjustmentRange(BLACKHOLE_RINGS[2].velocity).max,
+  phaseBehind: -getAdjustmentRange(BLACKHOLE_RINGS[2].velocity).min,
 
   stationDrift: STATION_DRIFT,
   missileSteps: getMissileStats().stepsPerMove,

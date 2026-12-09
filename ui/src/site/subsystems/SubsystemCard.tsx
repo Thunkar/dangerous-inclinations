@@ -259,15 +259,19 @@ function Tile({ type }: { type: TargetingType | UtilityType }) {
       <div className="sx-band" style={{ background: ink }}>
         <Mark type={type} size={3.6} />
         <div className="sx-name">{nameOf(type)}</div>
-        {/* The tile's border carried up round the numbers: top, right and bottom. */}
+        {/* The numbers' slab, closed under by the tile's border; the tile's edge draws the rest. */}
         <div
           className="sx-numbers"
-          style={{ border: `${TILE.border}mm solid ${ink}`, borderLeft: 0 }}
+          style={{
+            border: `${TILE.border}mm solid transparent`,
+            borderLeft: 0,
+            borderBottomColor: ink,
+          }}
         >
           <BandStrip type={type} />
         </div>
       </div>
-      <div className="sx-tilebody" style={{ borderColor: ink }}>
+      <div className="sx-tilebody">
         <div className="sx-line">
           <span className="sx-slot">{slotOf(type)}</span>
           {faceUp && (
@@ -309,6 +313,8 @@ function Tile({ type }: { type: TargetingType | UtilityType }) {
           </>
         )}
       </div>
+      {/* The tile's border, drawn over it at its very edge, so no rounding leaves paper outside it. */}
+      <div className="sx-edge" style={{ borderColor: ink }} />
     </div>
   )
 }

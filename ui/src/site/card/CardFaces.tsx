@@ -12,7 +12,7 @@ import { PRINTED_CARD } from '../../text/printedCard'
 import { Face } from './Face'
 import { CARD_SCALE, PLAYER_PAD, playerWidth } from './cardStyles'
 import { HEAT_EXAMPLE, N, SHOT_EXAMPLE } from './numbers'
-import { Compressed as CompressedFuel, Energy, Fuel, Heat, Hull } from '../marks'
+import { Compressed as CompressedFuel, Energy, Fuel, Heat, Hull, Speed } from '../marks'
 import {
   ArcArrow,
   Arrow,
@@ -22,6 +22,7 @@ import {
   Cubes,
   HeatCube,
   D10,
+  d10HalfWidth,
   Head,
   Home,
   Lines,
@@ -241,6 +242,12 @@ export function CardFront() {
 /** The fan: the hole's rings, cut by the frame, the four moves drawn on it. */
 const FAN = { cx: 0.6, cy: 28, radii: [6, 10.7, 15.4, 20.1, 24.8] }
 const FAN_H = 57
+/** Each ring's speed: its size, and where it starts and its gap ends, right of the hole's centre. */
+const SPEED_LABEL = { size: 4.4, x: 0.6, end: 4.9 }
+/** The angle on a ring of radius `r` at `dx` right of the top of the circle. */
+const gapAngle = (r: number, dx: number) => -90 + (Math.asin(dx / r) * 180) / Math.PI
+/** A sector on ring 4 of the fan, in degrees: the phasing dots' spacing. */
+const PHASE_STEP = 5.2
 /** From the words' left edge to the frame, as drawn. */
 const FRAME_GAP = PLAYER_PAD.x / CARD_SCALE
 
@@ -261,11 +268,11 @@ function Fan() {
   }
 
   // prograde: the way every ship orbits, outside the outer ring
-  const proA = -86
-  const proB = -68
+  const proA = -78
+  const proB = -62
 
   // coast: along the ring
-  const coastA = -74
+  const coastA = -62
 
   // burn: along the ring, then out to the next ring (prograde) or in (retrograde)
   const burnA = -46
@@ -299,21 +306,24 @@ function Fan() {
       <g clipPath={`url(#${clip})`}>
         <circle cx={cx} cy={cy} r={3.6} fill={INK} />
         {radii.map(r => (
-          <circle key={r} cx={cx} cy={cy} r={r} fill="none" stroke={INK} strokeWidth={0.25} />
+          <path
+            key={r}
+            d={arc(cx, cy, r, gapAngle(r, SPEED_LABEL.end), gapAngle(r, SPEED_LABEL.x - 0.4) + 360)}
+            fill="none"
+            stroke={INK}
+            strokeWidth={0.25}
+          />
         ))}
       </g>
+      {/* each ring's speed, set in a gap in its line */}
       {radii.map((r, i) => (
-        <text
+        <Speed
           key={r}
-          x={cx + 0.7}
-          y={cy - r + 2.2}
-          fontFamily="var(--di-display)"
-          fontWeight={600}
-          fontSize={pt(5)}
-          fill={INK}
-        >
-          {i + 1}
-        </text>
+          x={cx + SPEED_LABEL.x}
+          y={cy - r + SPEED_LABEL.size * 0.127}
+          value={N.ringSpeeds[i]}
+          size={SPEED_LABEL.size}
+        />
       ))}
 
       {/* prograde */}
@@ -351,8 +361,8 @@ function Fan() {
           }
           return pts.join('')
         }
-        const [ux, uy] = at(4, burnTo + 9, 0)
         const [nx, ny] = at(2, burnTo + 17, 0)
+        const [ox, oy] = at(4, burnTo + 7, -1.2)
         return (
           <>
             <path
@@ -363,13 +373,42 @@ function Fan() {
               strokeDasharray="0.6 0.4"
             />
             <path d={path(4)} fill="none" stroke={RED} strokeWidth={0.6} />
-            <Cap x={ux + 0.4} y={uy + 0.6} size={4.8} color={RED}>
+            <Cap x={ox} y={oy} size={4.8} color={RED} anchor="end">
               {F.moves.out}
             </Cap>
             <Cap x={nx + 0.4} y={ny + 0.6} size={4.8}>
               {F.moves.in}
             </Cap>
           </>
+        )
+      })()}
+      {/* phasing: the sectors the burn may land on instead, behind and ahead */}
+      {(() => {
+        const r = ring(4) + 1.7
+        const ks = [
+          ...Array.from({ length: N.phaseBehind }, (_, i) => -1 - i),
+          ...Array.from({ length: N.phaseAhead }, (_, i) => 1 + i),
+        ]
+        return (
+          <g>
+            {ks.map(k => {
+              const [x, y] = at(4, burnTo + k * PHASE_STEP)
+              return <circle key={k} cx={x} cy={y} r={0.42} fill={INK} />
+            })}
+            {[N.phaseAhead, -N.phaseBehind].map(k => (
+              <ArcArrow
+                key={k}
+                cx={cx}
+                cy={cy}
+                r={r}
+                a0={burnTo + Math.sign(k) * 1.5}
+                a1={burnTo + k * PHASE_STEP + Math.sign(k) * 0.6}
+                w={0.35}
+                head={0.9}
+                color={INK}
+              />
+            ))}
+          </g>
         )
       })()}
       {shipAt(4, burnTo, { fill: RED })}
@@ -410,6 +449,20 @@ function Fan() {
         fill="none"
         stroke={INK}
         strokeWidth={0.5}
+      />
+      {/* the arrival arc, a sector a tick: a jump may land on any of them */}
+      {Array.from({ length: N.laneSectors + 1 }, (_, i) => 145 + (70 * i) / N.laneSectors).map(
+        a => {
+          const [x0, y0] = polar(planet.x, planet.y, planet.r + 0.4, a)
+          const [x1, y1] = polar(planet.x, planet.y, planet.r + 1.7, a)
+          return <line key={a} x1={x0} y1={y0} x2={x1} y2={y1} stroke={INK} strokeWidth={0.3} />
+        }
+      )}
+      <Lines
+        x={planet.x - 11}
+        y={planet.y + 7.6}
+        lines={F.moves.jump.phase.map(l => fill(l, { fuel: N.phaseFuel }))}
+        size={5.4}
       />
 
       {/* fold */}
@@ -465,6 +518,7 @@ function Fan() {
         gap={1.8}
         title={F.moves.burn.title}
         line={F.moves.burn.line}
+        extra={F.moves.burn.phase.map(l => fill(l, { ahead: N.phaseAhead, fuel: N.phaseFuel }))}
       >
         <Energy x={0} y={0} type="engines" value={N.burnEnergy} />
         <Fuel x={8} y={0} value={N.burnFuel} />
@@ -508,8 +562,8 @@ function Fan() {
 const MOVE_ROW = { first: 9.6, step: 12.4 }
 const COAST = { x: 23.6, y: MOVE_ROW.first }
 const BURN = { x: 28, y: MOVE_ROW.first + MOVE_ROW.step + 1.6 }
-const JUMP = { x: 47.4, y: MOVE_ROW.first + 2 * MOVE_ROW.step }
-const FOLD = { x: 19.6, y: MOVE_ROW.first + 3 * MOVE_ROW.step }
+const JUMP = { x: 47.4, y: MOVE_ROW.first + 2 * MOVE_ROW.step + 2 }
+const FOLD = { x: 19.6, y: MOVE_ROW.first + 3 * MOVE_ROW.step + 3.6 }
 /** Where the scoop's marks start in the coast's second sentence: just past "You may scoop:". */
 const SCOOP_AT = 15.2
 /** The width of "gain" and a space, where the drop goes. */
@@ -534,6 +588,7 @@ function MoveLabel({
   title,
   line,
   under,
+  extra = [],
   children,
 }: {
   x: number
@@ -543,6 +598,7 @@ function MoveLabel({
   title: string
   line?: string
   under?: ReactNode
+  extra?: string[]
   children: ReactNode
 }) {
   const mid = y - pt(7.2) * 0.36
@@ -557,8 +613,10 @@ function MoveLabel({
           {title}
         </Cap>
         <g transform="translate(9.4 0)">{children}</g>
-        {line && <Lines x={0} y={2.7} lines={[line]} size={5.4} />}
         {under && <g transform="translate(0 6.4)">{under}</g>}
+        {(line || extra.length > 0) && (
+          <Lines x={0} y={2.7} lines={[...(line ? [line] : []), ...extra]} size={5.4} />
+        )}
       </g>
     </g>
   )
@@ -662,7 +720,10 @@ function Dice() {
   const cy = 6.6
   const label = 9.7
   const title = DICE_H - 0.4
-  const [sx] = [fx(N.sensorCrit) - 2.6]
+  /** Where a bracket's leg stands at a face's edge, its stroke `w` inside it. */
+  const edge = (face: number, side: -1 | 1, w: number) =>
+    fx(face) + side * (d10HalfWidth(faceKind(face)) - w / 2)
+  const sx = edge(N.sensorCrit, -1, 0.45)
   return (
     <Pic w={BW} h={DICE_H}>
       <Cap x={sx - 5.4} y={2.1} size={5.2} anchor="end" color={RED}>
@@ -670,7 +731,7 @@ function Dice() {
       </Cap>
       <Energy x={sx - 4.8} y={2.2} type="sensor_array" value={N.sensorEnergy} size={5.2} />
       <path
-        d={`M${sx} 2.7V1.7H${fx(N.top) + 2.6}V2.7`}
+        d={`M${sx} 2.7V1.7H${edge(N.top, 1, 0.45)}V2.7`}
         fill="none"
         stroke={RED}
         strokeWidth={0.45}
@@ -679,7 +740,7 @@ function Dice() {
         <D10 key={face} cx={fx(face)} cy={cy} face={face} kind={faceKind(face)} />
       ))}
       <path
-        d={`M${fx(N.hitFrom) - 2.4} ${label}V${label + 0.8}H${fx(N.hitTo) + 2.4}V${label}`}
+        d={`M${edge(N.hitFrom, -1, 0.35)} ${label}V${label + 0.8}H${edge(N.hitTo, 1, 0.35)}V${label}`}
         fill="none"
         stroke={INK}
         strokeWidth={0.35}

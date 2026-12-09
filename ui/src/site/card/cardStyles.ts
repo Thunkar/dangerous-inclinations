@@ -38,6 +38,12 @@ export const FRONT_FRAME_MM = 2.5
 export const PLAYER_CONTENT: Record<Face, number> = { front: 119.4, back: 116.6 }
 /** The paper round the faces' words, as printed: the band's clearance and a little more. */
 export const PLAYER_PAD = { x: 2.5, bottom: CLEAR_MM + 0.5 }
+/**
+ * How far the blocks that join the band (the head strip, the sections' rules)
+ * run in under it, as printed. The band is drawn over them (`.di-band`), so the
+ * zoom's rounding of the face's box can never leave paper between the two.
+ */
+export const UNDER_BAND_MM = 0.5
 /** How much larger than drawn the faces print: the largest scale at which both fill their band. */
 export const CARD_SCALE = Math.min(
   ...(['front', 'back'] as Face[]).map(
@@ -53,6 +59,10 @@ export const playerWidth = (face: Face) => playerBox(face).width - (2 * PLAYER_P
 /** The paper it is printed on: A4 portrait. */
 export const SHEET_WIDTH_MM = 210
 export const SHEET_HEIGHT_MM = 297
+
+/** The faces' side padding and their tuck under the band, as drawn at scale 1. */
+const PAD = PLAYER_PAD.x / CARD_SCALE
+const TUCK = UNDER_BAND_MM / CARD_SCALE
 
 export const CARD_CSS = `
 .di-cards {
@@ -73,12 +83,17 @@ export const CARD_CSS = `
 
 /* The card as it is cut: the band of ink and the paper inside it (frameStyle in print/frame.ts). */
 .di-trim {
+  position: relative;
+  overflow: hidden;
   transform: scale(var(--card-zoom));
   transform-origin: top left;
   background: #fff;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
+
+/* The band again, over the face, so what runs into it meets it with no seam. */
+.di-band { position: absolute; box-sizing: border-box; border-style: solid; border-color: ${INK}; pointer-events: none; }
 
 /* The printed face, drawn at PLAYER_CONTENT's scale and zoomed into the frame. Zoom, not a
    transform: a transformed box keeps its unscaled size in print layout. */
@@ -90,7 +105,6 @@ export const CARD_CSS = `
   flex-direction: column;
   gap: 0.9mm;
   color: ${INK};
-  overflow: hidden;
   font-family: var(--di-sans);
   font-size: 5.6pt;
   line-height: 1.2;
@@ -104,12 +118,12 @@ export const CARD_CSS = `
 
 /* The title strip, across the printed face: the game in paper on black, the face in a red block. */
 .di-head {
-  display: flex; align-items: stretch; margin: 0 -${PLAYER_PAD.x / CARD_SCALE}mm; background: ${INK}; color: #fff;
+  display: flex; align-items: stretch; margin: -${TUCK}mm -${PAD + TUCK}mm 0; background: ${INK}; color: #fff;
   font-family: var(--di-display); text-transform: uppercase;
 }
-.di-head b { font-size: 8.6pt; font-weight: 600; letter-spacing: 0.05em; padding: 1.3mm 3mm 1.1mm ${PLAYER_PAD.x / CARD_SCALE}mm; }
+.di-head b { font-size: 8.6pt; font-weight: 600; letter-spacing: 0.05em; padding: ${1.3 + TUCK}mm 3mm 1.1mm ${PAD + TUCK}mm; }
 .di-head span {
-  margin-left: auto; background: ${RED}; padding: 0 ${PLAYER_PAD.x / CARD_SCALE}mm 0 3mm; display: flex; align-items: center;
+  margin-left: auto; background: ${RED}; padding: ${TUCK}mm ${PAD + TUCK}mm 0 3mm; display: flex; align-items: center;
   font-size: 7pt; font-weight: 600; letter-spacing: 0.08em;
 }
 
@@ -120,8 +134,8 @@ export const CARD_CSS = `
 .di-card p { margin: 0; font-size: 5.4pt; }
 .cs-sec {
   display: flex; align-items: baseline; justify-content: space-between; gap: 2mm;
-  border-bottom: 0.5mm solid ${INK}; padding: 0 ${PLAYER_PAD.x / CARD_SCALE}mm 0.3mm;
-  margin: 0.4mm -${PLAYER_PAD.x / CARD_SCALE}mm 0;
+  border-bottom: 0.5mm solid ${INK}; padding: 0 ${PAD + TUCK}mm 0.3mm;
+  margin: 0.4mm -${PAD + TUCK}mm 0;
   font-family: var(--di-display); font-weight: 700; text-transform: uppercase;
   font-size: 7pt; letter-spacing: 0.04em; line-height: 1;
 }
