@@ -245,7 +245,7 @@ yarn workspace @dangerous-inclinations/cad shot coupons/mount.part.js iso-ftr to
 cd cad && node --import ./scripts/ts-hooks.mjs scripts/table/film.mjs [--stills=4,12.5]   # the explainer: one seat's turns of a bot game on the printed table, a presentation over them (ui/dev-explainer.html, words in ui/src/text/explainer.ts; needs yarn dev): cad/shots/film/explainer.mp4
 cd cad && node --import ./scripts/ts-hooks.mjs scripts/table/storyboard.mjs   # the film's storyboard to edit, from its last render (film.mjs --timeline): cad/shots/film/storyboard/storyboard.md
 node scripts/shot.mjs '/' shot.png                    # photograph the running UI (needs `yarn dev`; PLAYER_ID + ?game=<id> for a seat)
-DOCKERHUB_USER=<you> scripts/deploy.sh               # build + push both images, restart the stack on the NAS (Dockerfile, deploy/)
+DOCKERHUB_USER=<you> scripts/publish.sh              # build + push both images, print their pins for eltaller-automation's compose.yaml, which runs them
 ```
 
 Arena (`yarn seat help`, and the header of `server/scripts/seat.ts`): agents
