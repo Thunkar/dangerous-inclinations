@@ -37,7 +37,7 @@ sim-out/
 .yarn/
 
 # CAD outputs: exports, plates, screenshots, the FluidCAD cache and the
-# private workspaces scripts/server.mjs makes for headless runs.
+# private workspaces cad-kit makes for headless runs.
 cad/out/
 cad/shots/
 cad/.fluidcad/

@@ -34,8 +34,8 @@ import {
   cylinder,
 } from 'fluidcad/core'
 import { Matrix4, Quaternion, Vector3 } from 'three'
+import { prism, move, block, outline, type Point, type Solid } from 'cad-kit/solids'
 import { BOARD, ORBIT_BODY } from '../spec.ts'
-import { prism, move, block, outline, type Point, type Solid } from '../lib/solids.ts'
 import { placeBuilt } from '../lib/kit.ts'
 import { lathe } from './markers/common.ts'
 import { BOARD_WELLS } from './well.ts'

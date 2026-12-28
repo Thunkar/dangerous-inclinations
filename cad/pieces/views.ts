@@ -1,6 +1,6 @@
 // Viewer-only assemblies: a base with a hull on its stand, to judge the fit.
 import type { Hull } from '@dangerous-inclinations/engine'
-import { move, turn } from '../lib/solids.ts'
+import { move, turn } from 'cad-kit/solids'
 import { buildBase } from './base.ts'
 import { HULL_PRINT, buildBelow, buildHull, placeArmFins } from './hull.ts'
 import { buildStand, standOf } from './stand.ts'

@@ -11,13 +11,13 @@ import {
   SUBSYSTEM_CONFIGS,
   type SubsystemType,
 } from '@dangerous-inclinations/engine'
+import { block, move, type Solid } from 'cad-kit/solids'
 import { createShip } from '../../ui/src/ships/model.ts'
 import { DEFAULT_CONFIG, setModule, type MountId } from '../../ui/src/ships/config.ts'
 import { placedSolids, solidOf } from '../../ui/src/ships/solid.ts'
 import { mountFace } from '../../ui/src/ships/mountShape.ts'
 import { MOUNT, FDM, PRINT } from '../spec.ts'
 import { placeSolid } from '../lib/kit.ts'
-import { block, move, type Solid } from '../lib/solids.ts'
 import { countersinkTool, pilotTool } from '../lib/mount.ts'
 
 const S = PRINT.mmPerUnit

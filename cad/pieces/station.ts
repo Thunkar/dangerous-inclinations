@@ -20,8 +20,8 @@ import { createStation, STATION_PRINT, UNITS_PER_MM } from '../../ui/src/ships/s
 import { placedSolids } from '../../ui/src/ships/solid.ts'
 import { BERTH, FDM, MOUNT, STAND } from '../spec.ts'
 import { subtract } from 'fluidcad/core'
+import { block, disc, move, prism, type Point, type Solid } from 'cad-kit/solids'
 import { placeSolid, printFrame, unite } from '../lib/kit.ts'
-import { block, disc, move, prism, type Point, type Solid } from '../lib/solids.ts'
 
 type Group = 'station_stem' | 'station_truss' | 'station_habitat'
 

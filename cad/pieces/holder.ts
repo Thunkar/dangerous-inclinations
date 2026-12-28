@@ -28,10 +28,11 @@
 // caddy in their colour with their salvo tokens sorted by size and their
 // Escort markers.
 import { color, remove, translate, subtract, fuse, sketch, plane, extrude } from 'fluidcad/core'
-import { BOARD, MARKER } from '../spec.ts'
+import { outlines, box, flatten, drawPolygons, grow, area } from 'cad-kit/glyphs'
+import { section, move, turn, prism, type Point, type Solid, type Vec } from 'cad-kit/solids'
+import { MARKER } from '../spec.ts'
 import { COLOUR, PLAYER_COLOURS } from '../colours.ts'
-import { outlines, box, flatten, drawPolygons, grow, area } from '../lib/glyphs.ts'
-import { section, move, turn, prism, type Point, type Solid, type Vec } from '../lib/solids.ts'
+import { NUMBER_FONT } from '../lib/numbers.ts'
 import { slab, TOKEN } from './token.ts'
 import { chamferedSlab, regular, clippedRect } from './markers/common.ts'
 import { cutGlyph, placed, type Element } from './markers/glyphs.ts'
@@ -227,9 +228,9 @@ function marked(s: Solid, { bin, at: [x, y], d }: Placed, top: number): Solid {
   if (bin.planet) {
     // A planet's letter, from the board's font, as the sale chip carries it.
     const letter = PLANET_LETTERS[bin.planet]
-    const [lo, hi] = box(outlines(BOARD.number.font, letter, 1))
+    const [lo, hi] = box(outlines(NUMBER_FONT, letter, 1))
     const k = Math.min(Math.min(w, d - r) * 0.55, 10) / Math.max(hi[0] - lo[0], hi[1] - lo[1])
-    const polys = outlines(BOARD.number.font, letter, k).map(c => flatten(c))
+    const polys = outlines(NUMBER_FONT, letter, k).map(c => flatten(c))
     const [cx, cy] = [((lo[0] + hi[0]) / 2) * k, ((lo[1] + hi[1]) / 2) * k]
     sketch(plane('xy', { offset: z0 }), () =>
       drawPolygons(polys, ([u, v]): Point => [u - cx + centre[0], v - cy + centre[1]])

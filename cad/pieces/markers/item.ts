@@ -4,8 +4,8 @@
 // The bed pocket's roof is a bridge, as wide as the skull's widest part
 // (about 8.8 mm), with the sockets and teeth standing in it as pillars. The
 // depth of both is MARKER.depth (spec.ts), settled by coupons/marker-depth.
+import type { Point, Solid } from 'cad-kit/solids'
 import { MARKER } from '../../spec.ts'
-import type { Point, Solid } from '../../lib/solids.ts'
 import { chamferedSlab } from './common.ts'
 import { cutGlyph, placed, type GlyphName } from './glyphs.ts'
 

@@ -38,11 +38,11 @@
 // makes the halves go together one way only.
 import { sketch, plane, extrude, subtract, common, fuse } from 'fluidcad/core'
 import { Matrix4, Vector3 } from 'three'
+import { box, drawContours } from 'cad-kit/glyphs'
+import { prism, taper, move, turn, outline, type Point, type Solid } from 'cad-kit/solids'
 import { BOARD, DICE, MARKER } from '../../spec.ts'
-import { box, drawContours } from '../../lib/glyphs.ts'
 import { numberContours, numberPockets } from '../../lib/numbers.ts'
 import { placeBuilt } from '../../lib/kit.ts'
-import { prism, taper, move, turn, outline, type Point, type Solid } from '../../lib/solids.ts'
 import { regular } from '../markers/common.ts'
 
 const rad = (deg: number) => (deg * Math.PI) / 180

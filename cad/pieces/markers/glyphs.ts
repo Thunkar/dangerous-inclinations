@@ -6,7 +6,7 @@
 // in it), cut or fused one at a time, since overlapping loops in one sketch
 // would read as even-odd and a cut by solids that do not touch cuts nothing.
 import { subtract } from 'fluidcad/core'
-import { prism, move, type Point, type Solid } from '../../lib/solids.ts'
+import { prism, move, type Point, type Solid } from 'cad-kit/solids'
 
 /** One filled region: its outer loop and the holes in it, glyph units (64 box, y down). */
 export interface Element {

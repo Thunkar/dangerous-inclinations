@@ -5,9 +5,9 @@
 // stencils' holes nested inside their loops.
 import { sketch, plane, cut } from 'fluidcad/core'
 import type { SubsystemType } from '@dangerous-inclinations/engine'
+import { outline, type Point } from 'cad-kit/solids'
 import { TRACED_PATHS } from '../../ui/src/art/paths.ts'
 import { SUBSYSTEM_PATHS } from '../../ui/src/art/subsystemArt.ts'
-import { outline, type Point } from './solids.ts'
 
 export type IconName = keyof typeof TRACED_PATHS | SubsystemType
 

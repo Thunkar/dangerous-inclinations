@@ -31,6 +31,7 @@ import {
   type SubsystemType,
   type Wreck,
 } from '@dangerous-inclinations/engine'
+import type { Point } from 'cad-kit/solids'
 import { COLOUR, PLAYER_COLOURS, PLANETS } from '../../colours.ts'
 import { BOARD, CUBE, DICE, FDM, MOUNT, PRINT } from '../../spec.ts'
 import { wellOf, type WellKind } from '../../pieces/well.ts'
@@ -46,7 +47,6 @@ import { heights, pocket } from '../../pieces/dice/stand.ts'
 import { CADDY, COUNTS, POOL, columns, lay, slots, type Bin } from '../../pieces/holder.ts'
 import { CRATE } from '../../pieces/markers/crate.ts'
 import { DATA } from '../../pieces/markers/data.ts'
-import type { Point } from '../../lib/solids.ts'
 import { createShip } from '../../../ui/src/ships/model.ts'
 import { DEFAULT_CONFIG, setModule, type MountId } from '../../../ui/src/ships/config.ts'
 import { MANTIS_ARM_FIN } from '../../../ui/src/ships/mantis.ts'

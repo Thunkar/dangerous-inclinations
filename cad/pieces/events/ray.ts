@@ -6,8 +6,8 @@
 // every ring's middle keeps it on its line. Prints upside down, the saddles
 // up.
 import { fuse, subtract } from 'fluidcad/core'
+import { move, prism, section, turn, type Point, type Solid } from 'cad-kit/solids'
 import { BOARD, EVENTS } from '../../spec.ts'
-import { move, prism, section, turn, type Point, type Solid } from '../../lib/solids.ts'
 import { wellOf } from '../well.ts'
 
 const TOP = BOARD.thickness

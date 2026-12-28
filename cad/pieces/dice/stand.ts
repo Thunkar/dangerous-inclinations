@@ -21,27 +21,12 @@
 // pocket by the numbers' clearance on top of that.
 import { subtract, color, sketch, plane, extrude } from 'fluidcad/core'
 import type { Vector3 } from 'three'
+import { box, drawContours, drawPolygons, grow as offset, area as signedArea } from 'cad-kit/glyphs'
+import { prism, move, disc, block, grow, distinct, type Point, type Solid } from 'cad-kit/solids'
 import { BOARD, DICE, MOUNT } from '../../spec.ts'
 import { TABLE } from '../../../ui/src/design/tokens.ts'
 import { iconLoops } from '../../lib/icons.ts'
-import {
-  box,
-  drawContours,
-  drawPolygons,
-  grow as offset,
-  area as signedArea,
-} from '../../lib/glyphs.ts'
 import { numberContours, numberPockets } from '../../lib/numbers.ts'
-import {
-  prism,
-  move,
-  disc,
-  block,
-  grow,
-  distinct,
-  type Point,
-  type Solid,
-} from '../../lib/solids.ts'
 import { chamferedSlab, regular } from '../markers/common.ts'
 import { cutGlyph, type Element } from '../markers/glyphs.ts'
 import { die, beyond, restingFrame, buildDie, buildDieInlays, buildDieNumbers } from './d10.ts'

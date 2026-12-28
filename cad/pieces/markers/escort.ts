@@ -2,7 +2,7 @@
 // colour, put face-up on the table beside the base of the rival it escorts.
 // The Escort glyph's shield with its hull cut through as a stencil: it reads
 // as the escort card's mark, the colour says whose.
-import type { Solid } from '../../lib/solids.ts'
+import type { Solid } from 'cad-kit/solids'
 import { chamferedSlab } from './common.ts'
 import { cutGlyph, placed } from './glyphs.ts'
 

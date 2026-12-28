@@ -15,7 +15,6 @@
 // z up, the bed at z = 0. The door is drawn closed; it prints turned open.
 import { subtract, fuse } from 'fluidcad/core'
 import type { SubsystemType } from '@dangerous-inclinations/engine'
-import { MOUNT } from '../spec.ts'
 import {
   block,
   disc,
@@ -26,7 +25,8 @@ import {
   turn,
   type Point,
   type Solid,
-} from '../lib/solids.ts'
+} from 'cad-kit/solids'
+import { MOUNT } from '../spec.ts'
 import { countersinkTool, plugTool, pocketTool, recessTool, seatRise } from '../lib/mount.ts'
 import { buildModule, envelopeOf, MODULE_TYPES } from './module.ts'
 

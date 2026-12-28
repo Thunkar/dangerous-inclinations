@@ -13,14 +13,6 @@
 import { fuse, subtract } from 'fluidcad/core'
 import { Box3, Matrix4, Vector3, type Object3D } from 'three'
 import { DEFAULT_SHIP_APPEARANCE, type Hull } from '@dangerous-inclinations/engine'
-import { createShip, type ShipModel } from '../../ui/src/ships/model.ts'
-import { DEFAULT_CONFIG, MOUNTS as GAME_MOUNTS, type MountId } from '../../ui/src/ships/config.ts'
-import { placedSolids, type PlacedSolid } from '../../ui/src/ships/solid.ts'
-import { HULL_INFO } from '../../ui/src/ships/hulls.ts'
-import { MANTIS_ARM_FIN, MANTIS_FIN } from '../../ui/src/ships/mantis.ts'
-import { mountFace } from '../../ui/src/ships/mountShape.ts'
-import { MOUNT, STAND, FDM, PRINT } from '../spec.ts'
-import { printFrame, placeSolid, placeBuilt, uniteAlong } from '../lib/kit.ts'
 import {
   block,
   disc,
@@ -32,7 +24,15 @@ import {
   type Point,
   type Solid,
   type Vec,
-} from '../lib/solids.ts'
+} from 'cad-kit/solids'
+import { createShip, type ShipModel } from '../../ui/src/ships/model.ts'
+import { DEFAULT_CONFIG, MOUNTS as GAME_MOUNTS, type MountId } from '../../ui/src/ships/config.ts'
+import { placedSolids, type PlacedSolid } from '../../ui/src/ships/solid.ts'
+import { HULL_INFO } from '../../ui/src/ships/hulls.ts'
+import { MANTIS_ARM_FIN, MANTIS_FIN } from '../../ui/src/ships/mantis.ts'
+import { mountFace } from '../../ui/src/ships/mountShape.ts'
+import { MOUNT, STAND, FDM, PRINT } from '../spec.ts'
+import { printFrame, placeSolid, placeBuilt, uniteAlong } from '../lib/kit.ts'
 import {
   recessTool,
   pocketTool,

@@ -4,8 +4,8 @@
 // at the roof. Ring 2's sector floor (17.6 across the ring) takes the tile
 // (8 deep) and the ship token (7.5 wide) side by side with 0.3 and 0.9 to
 // spare at the walls; rings 3 and 4 are wider.
+import type { Point, Solid } from 'cad-kit/solids'
 import { MARKER } from '../../spec.ts'
-import type { Point, Solid } from '../../lib/solids.ts'
 import { chamferedSlab } from './common.ts'
 import { cutGlyph, placed } from './glyphs.ts'
 

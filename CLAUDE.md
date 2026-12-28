@@ -593,9 +593,12 @@ Each player has an 80mm display ship on a base; the board carries small
 tokens. `cad/spec.ts` holds every size the pieces must agree on (the mount,
 the magnets, the cubes, the scale, the FDM limits) as pure data; capacities
 come from the engine (`SUBSYSTEM_CONFIGS`, `MAX_HEAT`). Each piece's geometry
-is a TypeScript module in `cad/pieces/`, and a `.part.js` (the only extension
-FluidCAD's viewer opens) is a few lines that call it; `yarn workspace
-@dangerous-inclinations/cad typecheck` checks it all. `parts/` has a folder
+is a TypeScript module in `cad/pieces/`, built on the solids, screws, magnets
+and font outlines of [cad-kit](https://github.com/Thunkar/cad-kit), a package
+of the designer's shared with other prints (pinned to a release in
+`cad/package.json`; its README lists its modules and commands), and a
+`.part.js` (the only extension FluidCAD's viewer opens) is a few lines that
+call it; `yarn workspace @dangerous-inclinations/cad typecheck` checks it all. `parts/` has a folder
 for each hull with everything it prints (`mantis/`: `mantis-hull`,
 `mantis-plugs`, `mantis-stand`, `mantis-fins`, and the `.view` that sets
 it on the base), then `base/`, `modules/`, `board/` and `tokens/` (the
@@ -646,7 +649,7 @@ face (the print cuts it). A change to a ship in the yard is a change
 to its print. `corvetteShape.ts`, `mountShape.ts` (the foot, the mount face
 and the print scale) are the numbers both read.
 
-FluidCAD's booleans have three traps, all handled in `cad/lib/`: a solid
+FluidCAD's booleans have three traps, all handled in `cad/lib/` and cad-kit: a solid
 must be built `.new()` (features, mirrors included, otherwise fuse into
 whatever they touch and leave the operand consumed); a fuse of solids that do
 not touch yields nothing, so a later operation on it fails (and a cut by
@@ -667,14 +670,14 @@ holder view did at five caddies, each building its own tray and tokens).
 A view that shows a piece many times builds it once and copies it, and
 colours it once a colour before copying: a copy shares its source's mesh,
 but a coloured solid is meshed afresh (`shelf` in `pieces/holder.ts`).
-`scripts/timing.mjs` says where a build's time goes, and a
+`yarn cad-kit timing`, run in `cad/`, says where a build's time goes, and a
 viewer left open rebuilds its part on every edit to `ui/src/ships/`. Check a part with
-`scripts/errors.mjs` (feature errors, which the export CLI does not print),
-`--list-shapes`, `scripts/islands.mjs` (separate bodies), `scripts/slice.mjs`, `scripts/overhang.mjs`,
-`scripts/compare.mjs` (how far one STL's surface is from another's) and
+`yarn cad-kit errors` (feature errors, which the export CLI does not print),
+`--list-shapes`, `yarn cad-kit islands` (separate bodies), `slice`, `overhang`,
+`compare` (how far one STL's surface is from another's) and
 `yarn shot`. `fluidcad export` exports whatever tab a running server shows,
 and a running server follows its workspace's tab, so `export` and `shot`
-run each server in a private workspace (`scripts/server.mjs`: a temporary
+run each server in a private workspace (`cad-kit/server`: a temporary
 directory of links to the cad files under `.runs/`), which leaves the
 designer's open viewer and other runs alone. A hung build leaves its server running:
 `pkill -f "[f]luidcad/server/dist/index.js"`.
@@ -713,7 +716,7 @@ The board is printed too (`pieces/well.ts`, `pieces/body.ts`, sizes in
 `spec.ts` `BOARD`, `WELLS` and `ORBIT_BODY`; migrated from the Onshape
 featurescripts that drew it first): each well a kit of separate rings with
 walled sectors and inlaid numbers (drawn from the font's own outlines,
-`lib/glyphs.ts`, their pockets grown 0.1 as Onshape's face offset grew
+`cad-kit/glyphs`, their pockets grown 0.1 as Onshape's face offset grew
 them), a hub, six arms that lock the rings, lane markers in grooves in a band
 outside the outer ring, and the body on the hub's peg: a planet's dome in
 wavy bands (each boundary lofted as Onshape lofted it, between centripetal
@@ -807,7 +810,7 @@ has alike and the one set of numbers 0 to 23 every ring takes, and
 `parts/board/blackHole/` and `planet/` for the rest, an arm and a lane
 marker standing for a well's six arms and its lanes.
 Every piece was measured against the designer's Onshape exports
-(`scripts/compare.mjs`): within 0.045 mm everywhere on its surface, but for
+(`yarn cad-kit compare`): within 0.045 mm everywhere on its surface, but for
 the black hole's ring exports, older and cut with 0.2 clearance round the
 numbers where the board now has the 0.1 of the planet's.
 

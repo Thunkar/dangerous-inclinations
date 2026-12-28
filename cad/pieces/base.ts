@@ -19,8 +19,8 @@ import {
   MAX_HEAT,
   type SubsystemType,
 } from '@dangerous-inclinations/engine'
+import { block, prism, move, taper, turn, vee, type Point, type Solid } from 'cad-kit/solids'
 import { CUBE, MOUNT } from '../spec.ts'
-import { block, prism, move, taper, turn, vee, type Point, type Solid } from '../lib/solids.ts'
 import { engrave, type IconName } from '../lib/icons.ts'
 import { plugTool } from '../lib/mount.ts'
 import { bayBase, bayDoor, bayOf, bayPlug, bayPocket, bayPush, KNEE } from './bay.ts'

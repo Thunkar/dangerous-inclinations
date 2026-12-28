@@ -2,8 +2,8 @@
 // `token.ts` for any outline, the outlines the pieces use, and a lathe for
 // round pieces.
 import { sketch, revolve } from 'fluidcad/core'
+import { outline, type Point, type Solid } from 'cad-kit/solids'
 import { slab, type Plan } from '../token.ts'
-import { outline, type Point, type Solid } from '../../lib/solids.ts'
 
 /** A plan with every side chamfered, from points in either order (made clockwise). */
 function plan(pts: Point[]): Plan {
