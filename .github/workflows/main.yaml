@@ -1,0 +1,57 @@
+name: Validate
+
+# Checks every pull request, and main after every push. It only checks:
+# scripts/publish.sh builds and pushes the images that the NAS runs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request stops the run of the one before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  code:
+    name: Lint, test and build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The Node that the images run.
+      - id: node
+        run: sed -n 's/^ARG NODE_IMAGE=node:\([0-9.]*\)-.*/version=\1/p' Dockerfile >>"$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          package-manager-cache: false
+      # Corepack provides the Yarn that package.json's packageManager names.
+      - run: corepack enable
+      - id: install
+        run: yarn install --immutable
+      # Each check runs even when one before it failed, so one run shows them all.
+      - run: yarn lint
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: yarn test
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: yarn build
+
+  images:
+    name: Build and start the images
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/check-images.sh

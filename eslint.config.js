@@ -97,6 +97,13 @@ export default tseslint.config(
     rules: { 'react-refresh/only-export-components': 'off' },
   },
   {
+    // The site draws the printed cards and sheets, and its drawing files share
+    // measures and helpers next to their components. Editing one reloads the
+    // page whole, which is all a static page needs.
+    files: ['ui/src/site/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     // React Three Fiber animates by writing to three.js objects, uniforms and
     // refs inside useFrame, and the 3D scene must never re-render per frame
     // (CLAUDE.md), so these two rules flag the pattern the board is built on.

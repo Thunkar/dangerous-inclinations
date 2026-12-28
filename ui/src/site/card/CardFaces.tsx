@@ -938,40 +938,26 @@ function HeatStrip() {
   }, 0)
   const [track, plus, cubes, equals, total, arrow1, cooled, arrow2, left] = centre
   const termAt = (c: number, v: number) => c - termW(v) / 2
-  const Op = ({ x, c }: { x: number; c: string }) => (
+  const op = (x: number, c: string) => (
     <Cap x={x} y={mid + pt(7) * 0.36} size={7} anchor="middle">
       {c}
     </Cap>
   )
-  const Note = ({
-    x,
-    yy,
-    color = INK,
-    children,
-  }: {
-    x: number
-    yy: number
-    color?: string
-    children: ReactNode
-  }) => (
+  const note = (x: number, yy: number, text: string, color: string = INK) => (
     <Cap x={x} y={yy} size={label} color={color} anchor="middle">
-      {children}
+      {text}
     </Cap>
   )
-  const Arrowed = ({ c, w }: { c: number; w: number }) => (
+  const arrowed = (c: number, w: number) => (
     <Arrow x1={c - w / 2 + 0.5} y1={mid} x2={c + w / 2 - 0.5} y2={mid} w={0.5} head={1.2} />
   )
   const cell = cube / 3
   return (
     <Pic w={BW} h={line2 + 0.6}>
       <Heat x={termAt(track, e.carried)} y={base} value={e.carried} size={size} />
-      <Note x={track} yy={below}>
-        {B.heat.carried[0]}
-      </Note>
-      <Note x={track} yy={line2}>
-        {B.heat.carried[1]}
-      </Note>
-      <Op x={plus} c="+" />
+      {note(track, below, B.heat.carried[0])}
+      {note(track, line2, B.heat.carried[1])}
+      {op(plus, '+')}
       {/* the loadout's energy cubes, three to a row, in a cube's square */}
       {Array.from({ length: e.cubes }, (_, i) => (
         <Cube
@@ -981,32 +967,22 @@ function HeatStrip() {
           s={cell - 0.4}
         />
       ))}
-      <Note x={cubes} yy={below}>
-        {B.heat.loadout[0]}
-      </Note>
-      <Note x={cubes} yy={line2}>
-        {B.heat.loadout[1]}
-      </Note>
-      <Op x={equals} c="=" />
+      {note(cubes, below, B.heat.loadout[0])}
+      {note(cubes, line2, B.heat.loadout[1])}
+      {op(equals, '=')}
       <Heat x={termAt(total, e.total)} y={base} value={e.total} size={size} />
-      <Arrowed c={arrow1} w={cols[5]} />
-      <Note x={arrow1} yy={name}>
-        {B.heat.dissipate}
-      </Note>
+      {arrowed(arrow1, cols[5])}
+      {note(arrow1, name, B.heat.dissipate)}
       {/* set as the hull's −3 is, the two effects alike */}
       <Cap x={arrow1} y={effect} size={7} anchor="middle">
         {dissipated}
       </Cap>
       <Heat x={termAt(cooled, e.cooled)} y={base} value={e.cooled} size={size} />
-      <Arrowed c={arrow2} w={cols[7]} />
-      <Note x={arrow2} yy={name} color={RED}>
-        {over}
-      </Note>
+      {arrowed(arrow2, cols[7])}
+      {note(arrow2, name, over, RED)}
       <Hull x={arrow2 - hullW / 2} y={effect} value={hullValue} size={7} />
       <Heat x={termAt(left, e.carry)} y={base} value={e.carry} size={size} />
-      <Note x={left} yy={below}>
-        {B.heat.carries}
-      </Note>
+      {note(left, below, B.heat.carries)}
     </Pic>
   )
 }

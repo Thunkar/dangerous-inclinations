@@ -860,7 +860,6 @@ const moveStatus = (name, energy, fuel) => {
   ])
 }
 const P = (name, id, when) => placeOf(vg[name], id, when)
-const xy = (p, z = 0) => [p.x, p.y, p.z + z]
 const mid = (...ps) => [
   ps.reduce((s, p) => s + p.x, 0) / ps.length,
   ps.reduce((s, p) => s + p.y, 0) / ps.length,
