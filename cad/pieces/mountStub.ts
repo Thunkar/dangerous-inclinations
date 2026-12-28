@@ -5,8 +5,8 @@
 // the slot's 45-degree roof, and a plug (`buildStubPlugs`, printed apart)
 // is glued in behind it, flush with the bottom.
 import { subtract } from 'fluidcad/core'
+import { block, move, turn } from 'cad-kit/solids'
 import { MOUNT } from '../spec.ts'
-import { block, move, turn } from '../lib/solids.ts'
 import { plugTool, seatRise, socketTools } from '../lib/mount.ts'
 
 const LENGTH = 24

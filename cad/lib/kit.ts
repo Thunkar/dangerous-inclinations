@@ -15,8 +15,6 @@ import {
   subtract,
 } from 'fluidcad/core'
 import { Euler, Matrix4, Vector3 } from 'three'
-import type { PlacedSolid, SolidSpec } from '../../ui/src/ships/solid.ts'
-import { PRINT } from '../spec.ts'
 import {
   prism,
   move,
@@ -27,7 +25,9 @@ import {
   section,
   type Point,
   type Solid,
-} from './solids.ts'
+} from 'cad-kit/solids'
+import type { PlacedSolid, SolidSpec } from '../../ui/src/ships/solid.ts'
+import { PRINT } from '../spec.ts'
 
 /**
  * The game's frame to the print's, in mm: the game is +X bow, +Y dorsal, Z

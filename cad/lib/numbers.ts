@@ -1,15 +1,18 @@
 // The board's inlaid numbers (BOARD.number): the size they are set at, their
 // outlines, and the pockets that take them. The board's rings and the dice
 // both cut their pockets from here, so an inlay printed for one fits the other.
+import { outlines, glyphOutlines, flatten, grow, area, box, type Contour } from 'cad-kit/glyphs'
+import type { Point } from 'cad-kit/solids'
 import { BOARD } from '../spec.ts'
-import { outlines, glyphOutlines, flatten, grow, area, box, type Contour } from './glyphs.ts'
-import type { Point } from './solids.ts'
+
+/** The numbers' font (BOARD.number.font, from cad/), where the kit can open it. */
+export const NUMBER_FONT = new URL(`../${BOARD.number.font}`, import.meta.url)
 
 /** The font size at which a "0" stands `number.height` tall. */
 let fontSize = 0
 export function numberSize(): number {
   if (!fontSize) {
-    const [lo, hi] = box(outlines(BOARD.number.font, '0', 1))
+    const [lo, hi] = box(outlines(NUMBER_FONT, '0', 1))
     fontSize = BOARD.number.height / (hi[1] - lo[1])
   }
   return fontSize
@@ -17,7 +20,7 @@ export function numberSize(): number {
 
 /** A number's outlines at the inlays' size, pen at the origin, baseline on y = 0. */
 export function numberContours(label: string): Contour[] {
-  return outlines(BOARD.number.font, label, numberSize())
+  return outlines(NUMBER_FONT, label, numberSize())
 }
 
 /**
@@ -28,7 +31,7 @@ export function numberContours(label: string): Contour[] {
  * cuts nothing.
  */
 export function numberPockets(label: string): Point[][][] {
-  return glyphOutlines(BOARD.number.font, label, numberSize()).map(glyph => {
+  return glyphOutlines(NUMBER_FONT, label, numberSize()).map(glyph => {
     const flat = glyph.map(c => flatten(c))
     // The outline with the most area is the glyph's outside: the material
     // lies to one side of it, the same side of every contour in the font.

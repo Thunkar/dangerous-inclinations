@@ -4,9 +4,9 @@
 // black hole's ring 1). Each player prints their own in their colour, so the
 // token says whose it is. Built as the ship token is: a slab with its nose,
 // flanks and fins' leading edges chamfered and the rest square.
+import type { Point, Solid } from 'cad-kit/solids'
 import { LENGTH as GAME_LENGTH } from '../../ui/src/ships/missile.ts'
 import { slab, type Plan } from './token.ts'
-import type { Point, Solid } from '../lib/solids.ts'
 
 export const MISSILE = { length: 11, thickness: 3, chamfer: 0.5 }
 

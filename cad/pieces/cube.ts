@@ -3,8 +3,8 @@
 // octagonal prisms, one along each axis, so every face is flat.
 import { common } from 'fluidcad/core'
 import { BOT_PRESET_LOADOUTS, MAX_HEAT, tankCapacity } from '@dangerous-inclinations/engine'
+import { move, prism, turn, type Point, type Solid } from 'cad-kit/solids'
 import { CUBE } from '../spec.ts'
-import { move, prism, turn, type Point, type Solid } from '../lib/solids.ts'
 import { channels } from './base.ts'
 
 /**

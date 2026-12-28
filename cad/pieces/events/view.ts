@@ -1,10 +1,10 @@
 // Viewer-only: the event pieces where they go, to judge the fit.
 import { color, cylinder, sphere, subtract } from 'fluidcad/core'
+import { move, turn } from 'cad-kit/solids'
 import { BOARD, ORBIT_BODY } from '../../spec.ts'
 import type { EventMark } from '../../../ui/src/art/eventArt.ts'
 import { buildDisc, buildHorizon } from '../body.ts'
 import { buildHub, buildRing, type WellKind } from '../well.ts'
-import { move, turn } from '../../lib/solids.ts'
 import { LIFT, placeInlay, placeLabel } from './label.ts'
 import { placeMouth } from './mouth.ts'
 import { placeRay } from './ray.ts'

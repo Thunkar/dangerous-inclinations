@@ -5,8 +5,8 @@
 // rings, and a bar along each end wall with a saddle over it. Ship tokens
 // drop inside the frame. Prints upside down, the lips and saddles up.
 import { fuse, subtract } from 'fluidcad/core'
+import { move, prism, turn, type Point, type Solid } from 'cad-kit/solids'
 import { BOARD, EVENTS } from '../../spec.ts'
-import { move, prism, turn, type Point, type Solid } from '../../lib/solids.ts'
 import { wellOf } from '../well.ts'
 import { wallChannel } from './ray.ts'
 

@@ -4,8 +4,8 @@
 // sides are chamfered, and the keel still holds the halves together low down
 // across the gap, so it prints and plays as one piece.
 import { fuse } from 'fluidcad/core'
+import { block, move, turn, type Point, type Solid } from 'cad-kit/solids'
 import { TOKEN, shipPlan, slab, type Plan } from './token.ts'
-import { block, move, turn, type Point, type Solid } from '../lib/solids.ts'
 
 /** The crack, port to starboard, from the middle notch's floor on one side to its floor on the other. */
 const CRACK: Point[] = [

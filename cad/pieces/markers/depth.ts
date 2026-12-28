@@ -5,7 +5,7 @@
 // whose bed-face skull prints clean and whose marks both read by shadow goes
 // into spec.ts as MARKER.depth.
 import { subtract } from 'fluidcad/core'
-import { block, type Solid } from '../../lib/solids.ts'
+import { block, type Solid } from 'cad-kit/solids'
 import { CRATE } from './crate.ts'
 import { cutGlyph, placed } from './glyphs.ts'
 import { LOOT } from './item.ts'

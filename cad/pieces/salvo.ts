@@ -11,8 +11,8 @@
 // over a dart with the count engraved and a formation on a plate, whose 4
 // fitted only turned across the ring.
 import { fuse, subtract, color } from 'fluidcad/core'
+import { prism, move, type Point, type Solid } from 'cad-kit/solids'
 import { BOARD } from '../spec.ts'
-import { prism, move, type Point, type Solid } from '../lib/solids.ts'
 import { slab, type Plan } from './token.ts'
 import { MISSILE, missilePlan, buildMissileToken } from './missile.ts'
 import { chamferedSlab } from './markers/common.ts'

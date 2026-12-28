@@ -1,9 +1,11 @@
 // The mount every module shares: the foot's outline, the module's tenon and
 // screw, and the hull's recess, magnet pocket and the plug that closes it.
-import { sketch, circle, extrude, subtract } from 'fluidcad/core'
+import { subtract } from 'fluidcad/core'
+import { prism, disc, move, type Point, type Solid, type Vec } from 'cad-kit/solids'
+import { countersink } from 'cad-kit/screw'
+import * as magnet from 'cad-kit/magnet'
 import { MOUNT } from '../spec.ts'
 import { footOutline as shared } from '../../ui/src/ships/mountShape.ts'
-import { prism, disc, move, block, type Point, type Solid, type Vec } from './solids.ts'
 
 export type Mount = typeof MOUNT
 
@@ -21,11 +23,7 @@ export function pilotTool(m: Mount = MOUNT, depth = m.screw.shortest + 0.6): Sol
 
 /** The screw head's countersink cone at the mating face, leaving the head a hair under it. */
 export function countersinkTool(m: Mount = MOUNT): Solid {
-  const sink = (m.screw.headDiameter - m.screw.pilot) / 2
-  sketch('xy', () => {
-    circle([0, 0], m.screw.headDiameter)
-  })
-  return extrude(sink).draft(-45).new()
+  return countersink(m.screw.headDiameter, m.screw.pilot)
 }
 
 /**
@@ -57,23 +55,16 @@ export function recessTool(m: Mount = MOUNT): Solid {
  * frame has its dorsal side up in the print.
  */
 export function pocketTool(m: Mount = MOUNT, drop: number): Solid {
-  const r = (m.magnet.diameter + m.magnetClearance) / 2
-  const t = m.magnet.thickness + m.magnetClearance
-  const front = -m.recessDepth - m.skin
-  const up = -Math.sign(drop)
-  const outline: Point[] = [
-    [-r, drop],
-    [r, drop],
-    [r, up * r * (Math.SQRT2 - 1)],
-    [0, up * r * Math.SQRT2],
-    [-r, up * r * (Math.SQRT2 - 1)],
-  ]
-  return move(prism(up > 0 ? outline : [...outline].reverse(), t), 0, 0, front - t)
+  return magnet.magnetPocket(m.magnet, {
+    depth: m.recessDepth + m.skin,
+    drop,
+    clearance: m.magnetClearance,
+  })
 }
 
 /** The roof's apex over the magnet's centre (mm): what the pocket reaches beyond it. */
 export function pocketApex(m: Mount = MOUNT): number {
-  return ((m.magnet.diameter + m.magnetClearance) / 2) * Math.SQRT2
+  return magnet.pocketApex(m.magnet, m.magnetClearance)
 }
 
 /**
@@ -82,7 +73,7 @@ export function pocketApex(m: Mount = MOUNT): number {
  * touches the smaller circle higher.
  */
 export function seatRise(m: Mount = MOUNT): number {
-  return (m.magnetClearance / 2) * Math.SQRT2
+  return magnet.seatRise(m.magnetClearance)
 }
 
 /**
@@ -91,9 +82,7 @@ export function seatRise(m: Mount = MOUNT): number {
  * length along x (every face square to the bed).
  */
 export function plugTool(m: Mount = MOUNT, length: number): Solid {
-  const w = m.magnet.diameter + m.magnetClearance - 2 * m.plugFit.side
-  const t = m.magnet.thickness + m.magnetClearance - 2 * m.plugFit.side
-  return block([0, -w / 2, 0], [length, w / 2, t])
+  return magnet.magnetPlug(m.magnet, length, { fit: m.plugFit.side, clearance: m.magnetClearance })
 }
 
 /** The mount's box in its own frame, recess and pocket with its slot: [min, max]. */

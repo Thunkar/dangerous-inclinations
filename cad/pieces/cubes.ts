@@ -3,8 +3,8 @@
 // The one a cube drops into and lifts out of cleanly goes into spec.ts as
 // CUBE.pocket.
 import { subtract } from 'fluidcad/core'
+import { block } from 'cad-kit/solids'
 import { CUBE } from '../spec.ts'
-import { block } from '../lib/solids.ts'
 
 const SIDES = [0.2, 0.4, 0.6, 0.8].map(gap => CUBE.size + gap)
 const HEIGHT = CUBE.pocketDepth + 1.5

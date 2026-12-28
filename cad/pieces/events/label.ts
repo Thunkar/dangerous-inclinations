@@ -32,9 +32,9 @@
 // its foot is the bridge's underside carried on, and it stands 22 above the
 // hub, so the mark clears that sloping foot by 0.8.
 import { fuse, subtract, sphere, cylinder } from 'fluidcad/core'
+import { block, distinct, move, prism, turn, type Point, type Solid } from 'cad-kit/solids'
+import { area, grow } from 'cad-kit/glyphs'
 import { BOARD, EVENTS, ORBIT_BODY } from '../../spec.ts'
-import { block, distinct, move, prism, turn, type Point, type Solid } from '../../lib/solids.ts'
-import { area, grow } from '../../lib/glyphs.ts'
 import type { EventMark } from '../../../ui/src/art/eventArt.ts'
 import { HOLE } from '../body.ts'
 import { clippedRect, lathe } from '../markers/common.ts'

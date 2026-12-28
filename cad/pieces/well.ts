@@ -13,9 +13,9 @@
 // which stops short of the arms, so the groove holds it both ways. The
 // numbers are inlaid: each ring's pockets take its numbers, printed apart.
 import { subtract, fuse, sketch, plane, extrude, revolve, cylinder } from 'fluidcad/core'
+import { prism, move, turn, section, outline, type Point, type Solid } from 'cad-kit/solids'
+import { box, drawContours, drawPolygons, type Contour } from 'cad-kit/glyphs'
 import { BED, BOARD, WELLS } from '../spec.ts'
-import { prism, move, turn, section, outline, type Point, type Solid } from '../lib/solids.ts'
-import { box, drawContours, drawPolygons, type Contour } from '../lib/glyphs.ts'
 import { numberContours, numberPockets } from '../lib/numbers.ts'
 
 export type WellKind = keyof typeof WELLS

@@ -2,8 +2,8 @@
 // a time: an even-odd path's loops sorted into filled regions and their
 // holes by how deeply each is nested (the wormhole's inner rims sit in a hole
 // in the outer one, so each is a region of its own again).
+import type { Point } from 'cad-kit/solids'
 import { EVENT_PATHS, type EventMark } from '../../../ui/src/art/eventArt.ts'
-import type { Point } from '../../lib/solids.ts'
 import type { Element } from '../markers/glyphs.ts'
 
 function loops(d: string): Point[][] {

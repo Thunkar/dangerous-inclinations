@@ -12,8 +12,8 @@
 // the heights at which a side shrinks away, every such outline has the same
 // corners, and the band is lofted between them; each face is flat.
 import { sketch, plane, loft, fuse, subtract } from 'fluidcad/core'
+import { prism, move, outline, type Point, type Solid } from 'cad-kit/solids'
 import { countersinkTool, pilotTool } from '../lib/mount.ts'
-import { prism, move, outline, type Point, type Solid } from '../lib/solids.ts'
 
 export const TOKEN = { thickness: 6, chamfer: 1.125 }
 
