@@ -230,6 +230,8 @@ yarn dev:server     # server (localhost:3000), needs Redis: docker-compose up -d
 yarn dev:all
 yarn build          # engine must build before server/ui typecheck
 yarn test           # Prettier's check, then every package's typecheck, the engine and ui tests and the server smoke
+yarn lint           # ESLint: no errors allowed; the React rules warn and don't fail
+scripts/check-images.sh   # both Docker images: builds and starts them with a Redis, and asks the game a few things. CI (.github/workflows/main.yaml) runs it, `yarn lint`, `yarn test` and `yarn build` on every pull request and on main
 yarn format         # one Prettier style for the whole repo (.prettierrc.json); prose and pages are left alone
 yarn workspace @dangerous-inclinations/server smoke   # no Redis needed: leak checks on every message
 yarn workspace @dangerous-inclinations/engine measure --quick   # every section once: the benchmark page, the balance table (flags, exit code), the events table
