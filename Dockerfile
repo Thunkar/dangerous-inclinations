@@ -6,7 +6,7 @@
 #   docker build --target server -t dangerous-inclinations-server .
 #   docker build --target web    -t dangerous-inclinations-web .
 
-ARG NODE_IMAGE=node:24.22.1-bookworm-slim
+ARG NODE_IMAGE=node:24.24.0-bookworm-slim
 
 # --- dependencies and build ---------------------------------------------------
 FROM ${NODE_IMAGE} AS build
@@ -66,7 +66,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
 CMD ["node", "dist/index.js"]
 
 # --- web ----------------------------------------------------------------------
-FROM nginx:1.30.6-alpine AS web
+FROM nginx:1.30.7-alpine AS web
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/ui/dist /usr/share/nginx/html
 EXPOSE 80
