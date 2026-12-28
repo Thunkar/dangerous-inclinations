@@ -383,7 +383,7 @@ __metadata:
   dependencies:
     "@dangerous-inclinations/engine": "workspace:*"
     "@types/node": "npm:^24.6.0"
-    cad-kit: "https://github.com/Thunkar/cad-kit.git#tag=v0.1.0"
+    cad-kit: "https://github.com/Thunkar/cad-kit.git#tag=v0.1.1"
     fflate: "npm:^0.8.2"
     fluidcad: "npm:0.0.46"
     playwright: "npm:^1.63.0"
@@ -2820,9 +2820,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cad-kit@https://github.com/Thunkar/cad-kit.git#tag=v0.1.0":
-  version: 0.1.0
-  resolution: "cad-kit@https://github.com/Thunkar/cad-kit.git#commit=345e12b3ae49ad944002bc6b6ce48d0034fc5b73"
+"cad-kit@https://github.com/Thunkar/cad-kit.git#tag=v0.1.1":
+  version: 0.1.1
+  resolution: "cad-kit@https://github.com/Thunkar/cad-kit.git#commit=1150264feea089bad32dfb874786ddee802dd28d"
   dependencies:
     fontkit: "npm:^2.0.4"
   peerDependencies:
@@ -2833,7 +2833,7 @@ __metadata:
       optional: true
   bin:
     cad-kit: ./dist/cli.js
-  checksum: 10c0/b31f3c75971166780748f326dc27ecadabb43094718a265e216bea0065603edc1dccb4923528476cfcb44374181a453d23f39ac144dbe813424b5b1b5145e169
+  checksum: 10c0/76faa8742357be759c536cbe78bd6239c0673807bd2f0a99230547fd5516182406fb3a8999f6758fe69dd5ce8151eb7a3ea57500c31617ba6f9f17b397960f8d
   languageName: node
   linkType: hard
 

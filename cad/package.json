@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@dangerous-inclinations/engine": "workspace:*",
-    "cad-kit": "https://github.com/Thunkar/cad-kit.git#tag=v0.1.0",
+    "cad-kit": "https://github.com/Thunkar/cad-kit.git#tag=v0.1.1",
     "fflate": "^0.8.2",
     "fluidcad": "0.0.46",
     "three": "0.186.0",
