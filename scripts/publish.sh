@@ -1,36 +1,38 @@
 #!/usr/bin/env bash
-# Build both images and push them to Docker Hub. The NAS runs them from
-# eltaller-automation's compose.yaml, which pins each image by tag and digest.
-# This script prints the two image lines to put there.
+# Build and check both images (scripts/check-images.sh), then push them to
+# GitHub's registry. CI runs it on main (.github/workflows/main.yaml). The NAS
+# runs the images from eltaller-automation's compose.yaml, which pins each one
+# by tag and digest. This script prints the two image lines to put there, and CI
+# shows them on the run's page.
 #
-#   DOCKERHUB_USER=<you> scripts/publish.sh
+#   scripts/publish.sh <tag>
 #
-# Settings (environment):
-#   DOCKERHUB_USER  Docker Hub namespace the images are pushed to (required)
-#   TAG             image tag (default the short commit, +"-dirty" with local changes)
-#
-# Needs `docker login` on this machine.
+# Needs docker, logged in to ghcr.io. OWNER is the account the images belong to
+# (default: the repo's owner in CI, else thunkar).
 set -euo pipefail
 
-: "${DOCKERHUB_USER:?set DOCKERHUB_USER to your Docker Hub namespace}"
-
+tag="${1:?usage: scripts/publish.sh <tag>}"
 cd "$(dirname "$0")/.."
 
-if [[ -z "${TAG:-}" ]]; then
-  TAG="$(git rev-parse --short HEAD)"
-  [[ -n "$(git status --porcelain)" ]] && TAG="$TAG-dirty"
-fi
+# The registry takes only lower case.
+owner="$(tr '[:upper:]' '[:lower:]' <<<"${OWNER:-${GITHUB_REPOSITORY_OWNER:-thunkar}}")"
+prefix="ghcr.io/$owner/dangerous-inclinations"
+
+# What the NAS runs, also when this runs on a Mac.
+export DOCKER_DEFAULT_PLATFORM=linux/amd64
+scripts/check-images.sh "$prefix" "$tag"
 
 lines=()
 for target in server web; do
-  image="$DOCKERHUB_USER/dangerous-inclinations-$target"
-  echo "==> building $image:$TAG"
-  docker build --platform linux/amd64 --target "$target" -t "$image:$TAG" .
-  docker push "$image:$TAG"
-  digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image:$TAG")"
-  lines+=("$image:$TAG@${digest#*@}")
+  image="$prefix-$target:$tag"
+  echo "==> pushing $image"
+  docker push "$image"
+  digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
+  lines+=("image: $image@${digest#*@}")
 done
 
-echo
-echo "Put these in eltaller-automation's compose.yaml, then deploy it:"
-printf '  image: %s\n' "${lines[@]}"
+{
+  echo "Put these in eltaller-automation's compose.yaml:"
+  echo
+  printf '    %s\n' "${lines[@]}"
+} | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

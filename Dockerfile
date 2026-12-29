@@ -1,6 +1,6 @@
 # Two images from one build: `server` (Fastify + WebSocket, talks to Redis)
 # and `web` (nginx serving the UI and proxying /api and /ws to the server,
-# so the browser only ever sees one origin). scripts/publish.sh pushes them,
+# so the browser only ever sees one origin). CI pushes them (scripts/publish.sh),
 # and the NAS runs them from eltaller-automation's compose.yaml.
 #
 #   docker build --target server -t dangerous-inclinations-server .

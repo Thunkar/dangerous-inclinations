@@ -1,7 +1,8 @@
 name: Validate
 
-# Checks every pull request, and main after every push. It only checks:
-# scripts/publish.sh builds and pushes the images that the NAS runs.
+# Checks every pull request, and main after every push. When main passes, it
+# publishes both images to GitHub's registry. That deploys nothing: the NAS runs
+# the images that eltaller-automation's compose.yaml pins.
 on:
   push:
     branches: [main]
@@ -48,6 +49,8 @@ jobs:
 
   images:
     name: Build and start the images
+    # On main, the job below does it.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -55,3 +58,22 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/check-images.sh
+
+  publish:
+    name: Publish the images
+    if: github.event_name == 'push'
+    needs: code
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
+      # The tag counts this workflow's runs, so a newer image has a higher one.
+      - run: scripts/publish.sh "1.$GITHUB_RUN_NUMBER"

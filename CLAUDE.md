@@ -231,7 +231,7 @@ yarn dev:all
 yarn build          # engine must build before server/ui typecheck
 yarn test           # Prettier's check, then every package's typecheck, the engine and ui tests and the server smoke
 yarn lint           # ESLint: no errors allowed; the React rules warn and don't fail
-scripts/check-images.sh   # both Docker images: builds and starts them with a Redis, and asks the game a few things. CI (.github/workflows/main.yaml) runs it, `yarn lint`, `yarn test` and `yarn build` on every pull request and on main
+scripts/check-images.sh   # both Docker images: builds and starts them with a Redis, and asks the game a few things. CI (.github/workflows/main.yaml) runs it, `yarn lint`, `yarn test` and `yarn build` on every pull request; on main, `scripts/publish.sh` runs it
 yarn format         # one Prettier style for the whole repo (.prettierrc.json); prose and pages are left alone
 yarn workspace @dangerous-inclinations/server smoke   # no Redis needed: leak checks on every message
 yarn workspace @dangerous-inclinations/engine measure --quick   # every section once: the benchmark page, the balance table (flags, exit code), the events table
@@ -247,7 +247,7 @@ yarn workspace @dangerous-inclinations/cad shot coupons/mount.part.js iso-ftr to
 cd cad && node --import ./scripts/ts-hooks.mjs scripts/table/film.mjs [--stills=4,12.5]   # the explainer: one seat's turns of a bot game on the printed table, a presentation over them (ui/dev-explainer.html, words in ui/src/text/explainer.ts; needs yarn dev): cad/shots/film/explainer.mp4
 cd cad && node --import ./scripts/ts-hooks.mjs scripts/table/storyboard.mjs   # the film's storyboard to edit, from its last render (film.mjs --timeline): cad/shots/film/storyboard/storyboard.md
 node scripts/shot.mjs '/' shot.png                    # photograph the running UI (needs `yarn dev`; PLAYER_ID + ?game=<id> for a seat)
-DOCKERHUB_USER=<you> scripts/publish.sh              # build + push both images, print their pins for eltaller-automation's compose.yaml, which runs them
+scripts/publish.sh <tag>   # build, check and push both images to ghcr.io, and print their pins for eltaller-automation's compose.yaml, which runs them. CI does it when main passes, with the tag 1.<run number>
 ```
 
 Arena (`yarn seat help`, and the header of `server/scripts/seat.ts`): agents
