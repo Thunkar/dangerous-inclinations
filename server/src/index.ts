@@ -27,7 +27,9 @@ await fastify.register(cors, {
   credentials: true,
 })
 
-await fastify.register(websocket)
+// The largest turn a client sends is about 20 KB; ws closes the socket with
+// code 1009 for a message above the limit.
+await fastify.register(websocket, { options: { maxPayload: 64 * 1024 } })
 
 // A live game saved under older rules is gone, not broken: 410, as a stale recording is.
 fastify.setErrorHandler((error, _request, reply) => {

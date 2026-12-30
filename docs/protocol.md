@@ -213,6 +213,9 @@ every committed turn, bots' included, and a connection resumes the bots of a
 game left with one to act (after a server restart), so turns can arrive right
 after the initial `GAME_VIEW` without anyone submitting.
 
+A message from a client may have at most 64 KB. The server closes the socket
+with code 1009 for a longer one.
+
 Per-recipient sending: `broadcastViews(room, roomId, (playerId) => message)`
 builds every game message for its recipient; the single-string
 `broadcastToRoom` is only for lobby and global messages, which carry no game
